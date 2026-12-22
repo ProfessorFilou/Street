@@ -42,7 +42,8 @@ button small{font-size:.8em}
 body{background:#05070c}
 header{width:min(290px,33vh,82vw);margin-bottom:-3vh;z-index:3;pointer-events:none}
 #v{font-style:normal;font-weight:200}
-#stage{position:relative;overflow:hidden;background:#05070c}
+#stage{position:relative;overflow:hidden;background:#05070c;touch-action:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
 #stage canvas{position:relative;z-index:2;pointer-events:none}
 #ground{position:absolute;inset:0;perspective:960px;overflow:hidden;
  -webkit-mask-image:radial-gradient(ellipse 82% 76% at 50% 60%,#000 54%,rgba(0,0,0,.65) 76%,transparent 98%);
@@ -91,7 +92,7 @@ nav small{display:none}
 <button id="brk">Bremse</button>
 </div>
 <div class="extra"><button id="load">Eigenes 3D-Modell laden (.glb)</button><button id="turn" hidden>Umdrehen</button><button id="orig" hidden>Zurück</button><input id="file" type="file" accept=".glb" hidden></div>
-<div id="info">Automatik aktiv – oder Gas/Bremse (Pfeiltasten ↑/↓) bzw. GPS starten.</div>
+<div id="info">Mit Finger/Maus auf der Karte drehen – Gas/Bremse (↑/↓) oder GPS starten.</div>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -192,9 +193,37 @@ const cv=document.createElement('canvas');cv.width=cv.height=128;const x2=cv.get
 const gr=x2.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.72)');gr.addColorStop(1,'rgba(0,0,0,0)');x2.fillStyle=gr;x2.fillRect(0,0,128,128);
 add(scene,new THREE.PlaneGeometry(6.4,3.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}),0,.005,0).rotation.x=-Math.PI/2;
 const dashes=[];for(let i=0;i<14;i++)for(const z of[-1.9,1.9])dashes.push(add(scene,new THREE.BoxGeometry(.9,.01,.06),new THREE.MeshBasicMaterial({color:0x7d8896}),i*2-14,0,z));
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;
- const d=Math.max(15,19/cam.aspect);cam.position.set(d*.66,d*.25,d*.74);cam.lookAt(0,.65,0);cam.updateProjectionMatrix()}
+
+// Seitlich oben Ansicht + Finger-/Maus-Drehung
+let orbitYaw=-0.65, orbitPitch=0.38;
+function updateCam(){
+ const d=Math.max(15,19/cam.aspect);
+ const cp=Math.cos(orbitPitch), sp=Math.sin(orbitPitch);
+ cam.position.set(Math.cos(orbitYaw)*cp*d, Math.max(2.2,sp*d), Math.sin(orbitYaw)*cp*d);
+ cam.lookAt(0.4,.68,0);
+}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;updateCam();cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);
+
+let dragId=null, lastX=0, lastY=0;
+stage.addEventListener('pointerdown',e=>{
+ if(dragId!==null)return;
+ dragId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+ stage.setPointerCapture(e.pointerId);stage.classList.add('dragging');
+});
+stage.addEventListener('pointermove',e=>{
+ if(e.pointerId!==dragId)return;
+ const dx=e.clientX-lastX, dy=e.clientY-lastY;
+ lastX=e.clientX;lastY=e.clientY;
+ orbitYaw-=dx*0.008;
+ orbitPitch=Math.max(0.14,Math.min(1.15,orbitPitch+dy*0.006));
+ updateCam();
+});
+function endDrag(e){
+ if(e.pointerId===dragId){dragId=null;stage.classList.remove('dragging')}
+}
+stage.addEventListener('pointerup',endDrag);
+stage.addEventListener('pointercancel',endDrag);
 
 add(scene,new THREE.RingGeometry(3,3.03,96),new THREE.MeshBasicMaterial({color:0x35d6ff,side:2}),0,.002,0).rotation.x=-Math.PI/2;
 const MAX=320;
@@ -232,7 +261,6 @@ function drive(dt){
  const ms=v/3.6;
  const topSpeed=car.g?car.g[car.g.length-1]:260;
  if(manual){
-  // Realistischere Beschleunigung mit Luftwiderstand & Bremskraft
   const driveForce=gas?(car.pwr||5.5)*(1-Math.pow(v/(topSpeed*1.12),1.8)):0;
   const brakeForce=brake?8.2:0;
   const drag=.018*ms*ms+.16*ms;
@@ -244,15 +272,12 @@ function drive(dt){
   v+=(target-v)*Math.min(1,dt*2.5);
   acc+=((stale?0:gpsAcc)-acc)*Math.min(1,dt*3);
  }else{
-  // Flüssiger Automatik-Modus: sanfte Tempo-Wellen & ruhige Straßenkurven
   autoPhase+=dt*.42;
   const autoTarget=52+Math.sin(autoPhase)*18;
   const rawA=(autoTarget-v)/3.6*1.1;
   const a=Math.max(-3.5,Math.min(3.5,rawA));
   v=Math.max(0,v+a*dt*3.6);
   acc+=(a-acc)*Math.min(1,dt*5);
-  const smoothCurve=Math.sin(autoPhase*.7)*8.5;
-  head=(head+smoothCurve*dt+360)%360;
  }
  if(car.ev){rpm=v*75;return}
  const g=car.g;
@@ -309,7 +334,7 @@ $('turn').onclick=()=>custom.rotation.y+=Math.PI;
 $('orig').onclick=()=>{scene.remove(custom);custom=null;show()};
 dashes.forEach(d=>d.visible=false);
 // Vorschaubilder aus den 3D-Modellen rendern
-R.setSize(300,160,false);cam.aspect=300/160;cam.position.set(6.4,2.3,7.3);cam.lookAt(0,.7,0);cam.updateProjectionMatrix();
+R.setSize(300,160,false);cam.aspect=300/160;cam.position.set(-11.5,6.2,9.8);cam.lookAt(0.4,.7,0);cam.updateProjectionMatrix();
 CARS.forEach((c,i)=>{build(c);R.render(scene,cam);const img=new Image();img.alt='';img.src=R.domElement.toDataURL();$('cars').children[i].prepend(img)});
 build(car);resize();
 
@@ -351,7 +376,7 @@ let prev=performance.now();
  wheels.forEach(w=>w.rotation.z-=Math.min(ms/car.r*dt,.5));
  dashes.forEach(d=>{d.position.x-=ms*dt;if(d.position.x<-14)d.position.x+=28});
  body.rotation.z+=(Math.max(-.03,Math.min(.03,acc*.007))-body.rotation.z)*.1;
- body.rotation.x+=(Math.max(-.025,Math.min(.025,Math.sin(autoPhase*.7)*.015))-body.rotation.x)*.08;
+ body.rotation.x+=(0-body.rotation.x)*.15;
  $('v').textContent=Math.round(v);
  $('state').textContent=acc<-1&&v>2?'Bremst':acc>.5?'Beschleunigt':v<2?'Steht':'Rollt';
  $('arc').style.strokeDasharray=Math.min(75,v/MAX*75)+' 100';

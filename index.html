@@ -1,4 +1,4 @@
-<html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -116,11 +116,14 @@ const stage=$('stage');
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;stage.appendChild(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(25,1,.1,100);
-// Studio-Spiegelungen
+// Studio-Spiegelungen einmalig erzeugen und Szene danach freigeben
 const env=new THREE.Scene();env.background=new THREE.Color(0x46505c);
 [[0,8,0,14,.2,6,3],[0,3,9,12,1.5,.2,2],[0,2,-9,12,.6,.2,1.5],[9,3,0,.2,3,5,1.5],[0,-6,0,30,.2,30,.15]].forEach(a=>{
 const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),new THREE.MeshBasicMaterial({color:new THREE.Color(a[6],a[6],a[6])}));m.position.set(a[0],a[1],a[2]);env.add(m)});
-scene.environment=new THREE.PMREMGenerator(R).fromScene(env,.03).texture;
+const pmrem=new THREE.PMREMGenerator(R);
+scene.environment=pmrem.fromScene(env,.03).texture;
+env.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+pmrem.dispose();
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(4,6,5);scene.add(sun,new THREE.AmbientLight(0xffffff,.28));
 const std=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 const black=std(0x0b0d10,.2,.6),chrome=std(0xdddddd,1,.18),glass=std(0x0a1018,.9,.05);
@@ -143,7 +146,7 @@ function loft(x0,x1,f,taper,mats,pick){
  return new THREE.Mesh(g,mats)}
 let model,body,wheels=[],frontPivots=[];
 function build(c){
- if(model){scene.remove(model);model.traverse(o=>o.geometry&&o.geometry.dispose())}
+ if(model){scene.remove(model);model.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose&&o.material.type==='MeshPhysicalMaterial')o.material.dispose()})}
  model=new THREE.Group();body=new THREE.Group();model.add(body);wheels=[];frontPivots=[];
  const paint=new THREE.MeshPhysicalMaterial({color:c.c,metalness:.65,roughness:.24,clearcoat:1,clearcoatRoughness:.03,side:2});
  paint.color.convertSRGBToLinear();
@@ -360,7 +363,6 @@ function advanceOnMap(dt, followRoads){
    dist+=m;
   }
  }else{
-  // Nur auf der Map vorwärts fahren (ohne eigenes Straßen-Abzweigen)
   const rad=Math.PI/180,br=head*rad,R_EARTH=6378137;
   pos=[pos[0]+(Math.cos(br)*m)/R_EARTH/rad, pos[1]+(Math.sin(br)*m)/(R_EARTH*Math.cos(pos[0]*rad))/rad];
   dist+=m;
@@ -386,14 +388,12 @@ function drive(dt,now){
   v+=(target-v)*Math.min(1,dt*2.5);
   acc+=((stale?0:gpsAcc)-acc)*Math.min(1,dt*3);
  }else if(simOn){
-  // Simulierte GPS-Fahrt mit Tempo-Wechseln & Kurven
   const simTarget=42+Math.sin(now*0.00055)*16+Math.cos(now*0.00023)*8;
   const rawA=(simTarget-v)/3.6*1.15;
   const a=Math.max(-3.2,Math.min(3.2,rawA));
   v=Math.max(0,v+a*dt*3.6);
   acc+=(a-acc)*Math.min(1,dt*5);
  }else{
-  // Ohne GPS und ohne Auto Test: kein Selbstfahren, nur Ausrollen/Bremsen
   const drag=.02*ms*ms+.28*ms;
   const a=v>0.15?-drag:0;
   v=Math.max(0,v+a*dt*3.6);
@@ -485,14 +485,12 @@ function travel(dt,now){
  if(simOn){
   advanceOnMap(dt,true);
  }else if(!gpsOn&&(gas||brake||v>0.2)){
-  // Ohne GPS: Gas beschleunigt und bewegt auf der Map
   advanceOnMap(dt,false);
  }
  topV=Math.max(topV,v);
  const zTarget=v>130?13.75:v>70?14.25:14.75;
  lastZoom+=(zTarget-lastZoom)*Math.min(1,dt*2.5);
  if(now-mapAt<33)return;mapAt=now;
- // Karte dreht passend zur Kameradrehung + Fahrtrichtung
  const yawOffsetDeg=((orbitYaw+camCurveOffset)-HOME_YAW)*180/Math.PI;
  $('map').style.transform=`rotateX(62deg) rotate(${-head+yawOffsetDeg}deg)`;
  if(map)map.setView(pos,lastZoom,{animate:false});

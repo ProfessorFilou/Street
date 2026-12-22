@@ -92,7 +92,7 @@ nav small{display:none}
 <button id="brk">Bremse</button>
 </div>
 <div class="extra"><button id="load">Eigenes 3D-Modell laden (.glb)</button><button id="turn" hidden>Umdrehen</button><button id="orig" hidden>Zurück</button><input id="file" type="file" accept=".glb" hidden></div>
-<div id="info">Mit Finger/Maus auf der Karte drehen – Gas/Bremse (↑/↓) oder GPS starten.</div>
+<div id="info">Mit Finger/Maus drehen (nach 3 s zurück zu hinten oben) – Gas/Bremse (↑/↓) folgt den Straßen.</div>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -194,21 +194,23 @@ const gr=x2.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,
 add(scene,new THREE.PlaneGeometry(6.4,3.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}),0,.005,0).rotation.x=-Math.PI/2;
 const dashes=[];for(let i=0;i<14;i++)for(const z of[-1.9,1.9])dashes.push(add(scene,new THREE.BoxGeometry(.9,.01,.06),new THREE.MeshBasicMaterial({color:0x7d8896}),i*2-14,0,z));
 
-// Seitlich oben Ansicht + Finger-/Maus-Drehung
-let orbitYaw=-0.65, orbitPitch=0.38;
+// Kamera: Standard hinten oben (yaw = Math.PI, pitch = 0.42), Auto etwas kleiner
+const HOME_YAW=Math.PI, HOME_PITCH=0.42;
+let orbitYaw=HOME_YAW, orbitPitch=HOME_PITCH;
+let userDragging=false, lastDragEnd=0, dragId=null, lastX=0, lastY=0;
+
 function updateCam(){
- const d=Math.max(15,19/cam.aspect);
+ const d=Math.max(19,24/cam.aspect);
  const cp=Math.cos(orbitPitch), sp=Math.sin(orbitPitch);
- cam.position.set(Math.cos(orbitYaw)*cp*d, Math.max(2.2,sp*d), Math.sin(orbitYaw)*cp*d);
+ cam.position.set(Math.cos(orbitYaw)*cp*d, Math.max(2.5,sp*d), Math.sin(orbitYaw)*cp*d);
  cam.lookAt(0.4,.68,0);
 }
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;updateCam();cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);
 
-let dragId=null, lastX=0, lastY=0;
 stage.addEventListener('pointerdown',e=>{
  if(dragId!==null)return;
- dragId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+ dragId=e.pointerId;userDragging=true;lastX=e.clientX;lastY=e.clientY;
  stage.setPointerCapture(e.pointerId);stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove',e=>{
@@ -216,14 +218,29 @@ stage.addEventListener('pointermove',e=>{
  const dx=e.clientX-lastX, dy=e.clientY-lastY;
  lastX=e.clientX;lastY=e.clientY;
  orbitYaw-=dx*0.008;
- orbitPitch=Math.max(0.14,Math.min(1.15,orbitPitch+dy*0.006));
+ orbitPitch=Math.max(0.16,Math.min(1.1,orbitPitch+dy*0.006));
  updateCam();
 });
 function endDrag(e){
- if(e.pointerId===dragId){dragId=null;stage.classList.remove('dragging')}
+ if(e.pointerId===dragId){
+  dragId=null;userDragging=false;lastDragEnd=performance.now();
+  stage.classList.remove('dragging');
+ }
 }
 stage.addEventListener('pointerup',endDrag);
 stage.addEventListener('pointercancel',endDrag);
+
+function updateCameraReturn(dt,now){
+ if(userDragging)return;
+ const diffYaw=(((HOME_YAW-orbitYaw)%(Math.PI*2))+Math.PI*3)%(Math.PI*2)-Math.PI;
+ const diffPitch=HOME_PITCH-orbitPitch;
+ if(Math.abs(diffYaw)<0.002&&Math.abs(diffPitch)<0.002)return;
+ if(lastDragEnd && now-lastDragEnd>=3000){
+  orbitYaw+=diffYaw*Math.min(1,dt*4.2);
+  orbitPitch+=diffPitch*Math.min(1,dt*4.2);
+  updateCam();
+ }
+}
 
 add(scene,new THREE.RingGeometry(3,3.03,96),new THREE.MeshBasicMaterial({color:0x35d6ff,side:2}),0,.002,0).rotation.x=-Math.PI/2;
 const MAX=320;
@@ -254,8 +271,84 @@ function sound(){
  oscs.forEach((q,i)=>{q.o.type=types[i];set(q.o.frequency,f*mul[i]*(1+(car.rough||0)*(Math.random()-.5)*.04));set(q.g.gain,gains[i])});
  set(filt.frequency,cut);set(out.gain,on?vol:0);set(nGain.gain,Math.min(v/200,.5)+(car.ev?0:load*car.rough*.3))}
 
-/* ---------- Fahren ---------- */
+/* ---------- Straßen-Routing & Fahren ---------- */
 let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,autoPhase=0,lock;
+let roadWays=[], currentWay=null, wayIdx=0, lastRoadFetch=0, fetchingRoads=false;
+
+function bearingBetween(a,b){
+ const rad=Math.PI/180;
+ const dLon=(b[1]-a[1])*rad;
+ const y=Math.sin(dLon)*Math.cos(b[0]*rad);
+ const x=Math.cos(a[0]*rad)*Math.sin(b[1]*rad)-Math.sin(a[0]*rad)*Math.cos(b[1]*rad)*Math.cos(dLon);
+ return ((Math.atan2(y,x)/rad)+360)%360;
+}
+function distMeters(a,b){
+ const rad=Math.PI/180,dx=(b[1]-a[1])*rad*Math.cos(a[0]*rad),dy=(b[0]-a[0])*rad;
+ return Math.hypot(dx,dy)*6371000;
+}
+
+async function fetchNearbyRoads(lat,lon){
+ if(fetchingRoads)return;
+ fetchingRoads=true;
+ lastRoadFetch=performance.now();
+ try{
+  const q=`[out:json][timeout:8];way(around:450,${lat},${lon})["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)$"];out geom;`;
+  const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:q});
+  if(!res.ok)return;
+  const data=await res.json();
+  if(!data.elements||!data.elements.length)return;
+  roadWays=data.elements.filter(w=>w.geometry&&w.geometry.length>1).map(w=>w.geometry.map(p=>[p.lat,p.lon]));
+  if(!currentWay&&roadWays.length){
+   currentWay=roadWays[0];
+   wayIdx=1;
+  }
+ }catch(_){}finally{fetchingRoads=false;}
+}
+
+function followRoad(dt){
+ if(v<=0.2)return;
+ if(performance.now()-lastRoadFetch>12000){fetchNearbyRoads(pos[0],pos[1]);}
+ const m=v/3.6*dt;
+ if(currentWay&&wayIdx<currentWay.length){
+  let rem=m;
+  while(rem>0&&wayIdx<currentWay.length){
+   const wp=currentWay[wayIdx];
+   const d=distMeters(pos,wp);
+   const br=bearingBetween(pos,wp);
+   const diff=(((br-head)%360)+540)%360-180;
+   head=(head+diff*Math.min(1,dt*10)+360)%360;
+   if(d<=rem){
+    pos=[wp[0],wp[1]];
+    dist+=d;
+    rem-=d;
+    wayIdx++;
+   }else{
+    const ratio=rem/d;
+    pos=[pos[0]+(wp[0]-pos[0])*ratio, pos[1]+(wp[1]-pos[1])*ratio];
+    dist+=rem;
+    rem=0;
+   }
+  }
+  if(wayIdx>=currentWay.length&&roadWays.length){
+   // Anschlussstraße finden, die nahe am aktuellen Punkt liegt
+   let best=null, bestD=Infinity, bestIdx=1;
+   for(const w of roadWays){
+    for(let i=0;i<w.length;i++){
+     const d=distMeters(pos,w[i]);
+     if(d<bestD&&d<45){bestD=d;best=w;bestIdx=Math.min(w.length-1,i+1);}
+    }
+   }
+   currentWay=best||roadWays[(roadWays.indexOf(currentWay)+1)%roadWays.length];
+   wayIdx=best?bestIdx:1;
+  }
+  return;
+ }
+ // Fallback geradeaus entlang head
+ const rad=Math.PI/180,br=head*rad,R_EARTH=6378137;
+ pos=[pos[0]+(Math.cos(br)*m)/R_EARTH/rad, pos[1]+(Math.sin(br)*m)/(R_EARTH*Math.cos(pos[0]*rad))/rad];
+ dist+=m;
+}
+
 function drive(dt){
  const manual=gas||brake;
  const ms=v/3.6;
@@ -273,7 +366,7 @@ function drive(dt){
   acc+=((stale?0:gpsAcc)-acc)*Math.min(1,dt*3);
  }else{
   autoPhase+=dt*.42;
-  const autoTarget=52+Math.sin(autoPhase)*18;
+  const autoTarget=48+Math.sin(autoPhase)*14;
   const rawA=(autoTarget-v)/3.6*1.1;
   const a=Math.max(-3.5,Math.min(3.5,rawA));
   v=Math.max(0,v+a*dt*3.6);
@@ -293,7 +386,7 @@ function onPos(p){
  if(s==null&&last){const rad=Math.PI/180,dx=(c.longitude-last.lo)*rad*Math.cos(c.latitude*rad),dy=(c.latitude-last.la)*rad,m=Math.hypot(dx,dy)*6371000;
   if(t-last.t<.8)return;s=m<c.accuracy*.3?0:m/(t-last.t)}
  const kmh=(s||0)<.6?0:s*3.6;
- if(last&&kmh-last.v>60*Math.max(1,t-last.t))return; // Ausreißer
+ if(last&&kmh-last.v>60*Math.max(1,t-last.t))return;
  if(last){const k=Math.PI/180,dx=(c.longitude-last.lo)*k*Math.cos(c.latitude*k),dy=(c.latitude-last.la)*k,m=Math.hypot(dx,dy)*6371000;
   if(kmh>3&&t-last.t<15){dist+=m;head=Number.isFinite(c.heading)&&c.heading>=0?c.heading:(Math.atan2(dx,dy)/k+360)%360}}
  pos=[c.latitude,c.longitude];
@@ -334,32 +427,22 @@ $('turn').onclick=()=>custom.rotation.y+=Math.PI;
 $('orig').onclick=()=>{scene.remove(custom);custom=null;show()};
 dashes.forEach(d=>d.visible=false);
 // Vorschaubilder aus den 3D-Modellen rendern
-R.setSize(300,160,false);cam.aspect=300/160;cam.position.set(-11.5,6.2,9.8);cam.lookAt(0.4,.7,0);cam.updateProjectionMatrix();
+R.setSize(300,160,false);cam.aspect=300/160;cam.position.set(-14.5,6.8,11.2);cam.lookAt(0.4,.7,0);cam.updateProjectionMatrix();
 CARS.forEach((c,i)=>{build(c);R.render(scene,cam);const img=new Image();img.alt='';img.src=R.domElement.toDataURL();$('cars').children[i].prepend(img)});
 build(car);resize();
 
-let map,pos=[52.5163,13.3777],head=0,dist=0,topV=0,mapAt=0,lastZoom=14.25;
+let map,pos=[52.5163,13.3777],head=0,dist=0,topV=0,mapAt=0,lastZoom=14.5;
 if(window.L){
  map=L.map('map',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,zoomSnap:.25}).setView(pos,lastZoom);
  const tiles=L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,{maxZoom:20}).addTo(map);
  tiles.once('tileerror',()=>$('info').textContent='Karte nicht erreichbar. Tacho und GPS laufen trotzdem.')}
-
-function advanceGeo(lat,lon,bearingDeg,meters){
- const rad=Math.PI/180,br=bearingDeg*rad,R_EARTH=6378137;
- const dLat=(Math.cos(br)*meters)/R_EARTH;
- const dLon=(Math.sin(br)*meters)/(R_EARTH*Math.cos(lat*rad));
- return [lat+dLat/rad,lon+dLon/rad];
-}
+fetchNearbyRoads(pos[0],pos[1]);
 
 function travel(dt,now){
  const demo=!gpsOn||gas||brake;
- if(demo&&v>0){
-  const m=v/3.6*dt;
-  pos=advanceGeo(pos[0],pos[1],head,m);
-  dist+=m;
- }
+ if(demo){followRoad(dt)}
  topV=Math.max(topV,v);
- const zTarget=v>130?13.5:v>70?14:14.5;
+ const zTarget=v>130?13.75:v>70?14.25:14.75;
  lastZoom+=(zTarget-lastZoom)*Math.min(1,dt*2.5);
  if(now-mapAt<33)return;mapAt=now;
  $('map').style.transform=`rotateX(62deg) rotate(${-head}deg)`;
@@ -370,7 +453,7 @@ let prev=performance.now();
 (function loop(now){
  requestAnimationFrame(loop);
  const dt=Math.min(.05,Math.max(0,((now||prev)-prev)/1000));prev=now||prev;
- drive(dt);sound();travel(dt,now||0);
+ drive(dt);sound();travel(dt,now||0);updateCameraReturn(dt,now||0);
  if(gpsOn&&fixAt&&performance.now()-fixAt>4000)$('sig').textContent='Signal verloren';
  const ms=v/3.6;
  wheels.forEach(w=>w.rotation.z-=Math.min(ms/car.r*dt,.5));

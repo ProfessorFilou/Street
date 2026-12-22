@@ -50,9 +50,9 @@ header{width:min(290px,33vh,82vw);margin-bottom:-3vh;z-index:3;pointer-events:no
 #map{position:absolute;width:1800px;height:1800px;left:calc(50% - 900px);top:calc(62% - 900px);background:#070a10;transform-origin:50% 50%;will-change:transform}
 #map .leaflet-tile-pane{filter:contrast(1.16) saturate(0.55) brightness(0.92) hue-rotate(182deg) invert(1)}
 #tesla-hud{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-#nav-center{position:absolute;left:50%;top:62%;width:20px;height:20px;transform:translate(-50%,-50%);
+#nav-center{position:absolute;left:50%;top:62%;width:16px;height:16px;transform:translate(-50%,-50%);
  border-radius:50%;background:radial-gradient(circle,#fff 0%,#35d6ff 52%,rgba(53,214,255,0) 78%);
- box-shadow:0 0 14px rgba(53,214,255,.75)}
+ box-shadow:0 0 12px rgba(53,214,255,.7)}
 #credit{position:absolute;right:8px;bottom:4px;z-index:4;font-size:9px;color:#8592ab;background:rgba(5,7,12,.65);padding:2px 6px;border-radius:6px}
 #stats{display:flex;justify-content:center;gap:22px;font-size:12px;color:var(--mut);padding:2px}
 #stats b{color:var(--fg);font-size:15px}
@@ -193,7 +193,7 @@ const gr=x2.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,
 add(scene,new THREE.PlaneGeometry(6.4,3.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}),0,.005,0).rotation.x=-Math.PI/2;
 const dashes=[];for(let i=0;i<14;i++)for(const z of[-1.9,1.9])dashes.push(add(scene,new THREE.BoxGeometry(.9,.01,.06),new THREE.MeshBasicMaterial({color:0x7d8896}),i*2-14,0,z));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;
- const d=Math.max(10.5,14/cam.aspect);cam.position.set(d*.66,d*.25,d*.74);cam.lookAt(0,.65,0);cam.updateProjectionMatrix()}
+ const d=Math.max(15,19/cam.aspect);cam.position.set(d*.66,d*.25,d*.74);cam.lookAt(0,.65,0);cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);
 
 add(scene,new THREE.RingGeometry(3,3.03,96),new THREE.MeshBasicMaterial({color:0x35d6ff,side:2}),0,.002,0).rotation.x=-Math.PI/2;
@@ -226,7 +226,7 @@ function sound(){
  set(filt.frequency,cut);set(out.gain,on?vol:0);set(nGain.gain,Math.min(v/200,.5)+(car.ev?0:load*car.rough*.3))}
 
 /* ---------- Fahren ---------- */
-let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,autoPhase=0,lock;
+let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,lock;
 function drive(dt){
  const manual=gas||brake;
  if(manual){
@@ -238,19 +238,10 @@ function drive(dt){
   v+=(target-v)*Math.min(1,dt*2.5);
   acc+=((stale?0:gpsAcc)-acc)*Math.min(1,dt*3);
  }else{
-  // Automatik-Modus ohne eigenes Gas: sanftes Mitrollen & automatische Kurvenführung
-  const cruise=38;
+  // Automatik ohne eigenes Gas: gleichmäßiges Fahren geradeaus
+  const cruise=45;
   v+=(cruise-v)*Math.min(1,dt*1.2);
   acc+=(0-acc)*Math.min(1,dt*4);
-  autoPhase+=dt*.55;
-  const autoTurn=Math.sin(autoPhase)*14;
-  head=(head+autoTurn*dt+360)%360;
- }
- if(manual&&v>.2){
-  // Beim eigenen Gasgeben/Bremsen sanfte Ausrichtung zur Fahrtrichtung
-  const targetAlign=Math.round(head/15)*15;
-  const diff=(((targetAlign-head)%360)+540)%360-180;
-  head=(head+diff*Math.min(1,dt*1.6)+360)%360;
  }
  if(car.ev){rpm=v*75;return}
  const g=car.g;
@@ -311,7 +302,7 @@ R.setSize(300,160,false);cam.aspect=300/160;cam.position.set(6.4,2.3,7.3);cam.lo
 CARS.forEach((c,i)=>{build(c);R.render(scene,cam);const img=new Image();img.alt='';img.src=R.domElement.toDataURL();$('cars').children[i].prepend(img)});
 build(car);resize();
 
-let map,pos=[52.5163,13.3777],head=0,shownHead=0,dist=0,topV=0,mapAt=0,lastZoom=15.25;
+let map,pos=[52.5163,13.3777],head=0,dist=0,topV=0,mapAt=0,lastZoom=14.25;
 if(window.L){
  map=L.map('map',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,zoomSnap:.25}).setView(pos,lastZoom);
  const tiles=L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,{maxZoom:20}).addTo(map);
@@ -332,12 +323,10 @@ function travel(dt,now){
   dist+=m;
  }
  topV=Math.max(topV,v);
- shownHead+=(((head-shownHead)%360+540)%360-180)*Math.min(1,dt*4.5);
- // Mehr herausgezoomt für bessere Übersicht über Straße & Umgebung
- const zTarget=v>130?14.5:v>70?15:15.5;
+ const zTarget=v>130?13.5:v>70?14:14.5;
  lastZoom+=(zTarget-lastZoom)*Math.min(1,dt*2.5);
  if(now-mapAt<40)return;mapAt=now;
- $('map').style.transform=`rotateX(62deg) rotate(${-shownHead}deg)`;
+ $('map').style.transform=`rotateX(62deg) rotate(${-head}deg)`;
  if(map)map.setView(pos,lastZoom,{animate:false});
  $('km').textContent=(dist/1000).toFixed(2).replace('.',',');$('top').textContent=Math.round(topV)}
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&gpsOn)try{lock=await navigator.wakeLock.request('screen')}catch(_){}});

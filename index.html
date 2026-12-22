@@ -38,15 +38,27 @@ button small{font-size:.8em}
 @media(max-height:600px){button small{display:none}header{width:min(230px,36vh)}#v{font-size:11vh}#unit,#info{font-size:11px}#state{font-size:13px;margin-top:0}}
 @media(orientation:landscape) and (max-height:600px){header{position:absolute;left:8px;top:8px;width:42vh}nav button{padding:5px 12px}}
 .extra{display:flex;gap:10px;justify-content:center;padding:0 12px 9px}.extra button{min-height:36px;padding:5px 12px}[hidden]{display:none!important}
-/* minimal */
-body{background:#06080d}
-header{width:min(290px,33vh,82vw);margin-bottom:-3vh;z-index:2}
+/* minimal + tesla-style nav */
+body{background:#05070c}
+header{width:min(290px,33vh,82vw);margin-bottom:-3vh;z-index:3;pointer-events:none}
 #v{font-style:normal;font-weight:200}
-#stage{position:relative;overflow:hidden}
-#stage canvas{position:relative}
-#ground{position:absolute;inset:0;perspective:900px;-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent);mask-image:radial-gradient(closest-side,#000 45%,transparent)}
-#map{position:absolute;width:1200px;height:1200px;left:calc(50% - 600px);top:calc(62% - 600px);background:#06080d;transform:rotateX(64deg) rotate(41deg)}
-#credit{position:absolute;right:6px;bottom:2px;font-size:9px;color:#8592ab}
+#stage{position:relative;overflow:hidden;background:#05070c}
+#stage canvas{position:relative;z-index:2;pointer-events:none}
+#ground{position:absolute;inset:0;perspective:920px;overflow:hidden;
+ -webkit-mask-image:radial-gradient(ellipse 78% 72% at 50% 62%,#000 52%,rgba(0,0,0,.65) 74%,transparent 98%);
+ mask-image:radial-gradient(ellipse 78% 72% at 50% 62%,#000 52%,rgba(0,0,0,.65) 74%,transparent 98%)}
+#map{position:absolute;width:1600px;height:1600px;left:calc(50% - 800px);top:calc(64% - 800px);background:#070a10;transform-origin:50% 50%;will-change:transform}
+#map .leaflet-tile-pane{filter:contrast(1.18) saturate(0.55) brightness(0.92) hue-rotate(182deg) invert(1)}
+#tesla-hud{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#nav-beam{position:absolute;left:50%;top:64%;width:140px;height:460px;transform:translate(-50%,-100%);
+ background:linear-gradient(to top,rgba(53,214,255,.42) 0%,rgba(53,214,255,.14) 55%,rgba(53,214,255,0) 100%);
+ clip-path:polygon(44% 100%,56% 100%,86% 0%,14% 0%);filter:blur(2px)}
+#nav-center{position:absolute;left:50%;top:64%;width:26px;height:26px;transform:translate(-50%,-50%);
+ border-radius:50%;background:radial-gradient(circle,#fff 0%,#35d6ff 48%,rgba(53,214,255,0) 75%);
+ box-shadow:0 0 18px rgba(53,214,255,.85)}
+#steer-row{display:flex;gap:10px;justify-content:center;padding:0 12px 7px}
+#steer-row button{min-height:38px;padding:6px 18px;max-width:160px;flex:1}
+#credit{position:absolute;right:8px;bottom:4px;z-index:4;font-size:9px;color:#8592ab;background:rgba(5,7,12,.65);padding:2px 6px;border-radius:6px}
 #stats{display:flex;justify-content:center;gap:22px;font-size:12px;color:var(--mut);padding:2px}
 #stats b{color:var(--fg);font-size:15px}
 button{background:#141a26;border-color:#ffffff14;box-shadow:0 4px 0 #04060a}
@@ -70,9 +82,17 @@ nav small{display:none}
 <circle id="rpm" cx="120" cy="120" r="93" pathLength="100" stroke="#ff4d6d" stroke-width="4" stroke-dasharray="0 100"/>
 </g><g id="ticks" fill="#8592ab" font-size="10" text-anchor="middle"></g></svg>
 <div id="mid"><div id="v">0</div><div id="unit">km/h</div><div id="state">Steht</div></div></header>
-<div id="stage"><div id="ground"><div id="map"></div></div><small id="credit">© OpenStreetMap, © CARTO</small></div>
+<div id="stage">
+  <div id="ground"><div id="map"></div></div>
+  <div id="tesla-hud"><div id="nav-beam"></div><div id="nav-center"></div></div>
+  <small id="credit">© OpenStreetMap, © CARTO</small>
+</div>
 <div id="stats"><span><b id="km">0,00</b> km</span><span><b id="top">0</b> max</span><span id="sig">GPS aus</span></div>
 <nav id="cars"></nav>
+<div id="steer-row">
+  <button id="left">◀ Links</button>
+  <button id="right">Rechts ▶</button>
+</div>
 <div class="row">
 <button id="snd" aria-pressed="false">Sound an</button>
 <button id="gps" aria-pressed="false">GPS starten</button>
@@ -80,7 +100,7 @@ nav small{display:none}
 <button id="brk">Bremse</button>
 </div>
 <div class="extra"><button id="load">Eigenes 3D-Modell laden (.glb)</button><button id="turn" hidden>Umdrehen</button><button id="orig" hidden>Zurück</button><input id="file" type="file" accept=".glb" hidden></div>
-<div id="info">Ohne GPS kannst du mit gehaltenem Gas und Bremse (oder Pfeiltasten) testen.</div>
+<div id="info">Steuerung: Gas/Bremse & Links/Rechts (oder Pfeiltasten) – oder GPS starten für reale Fahrt.</div>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -101,13 +121,13 @@ let car=CARS[0],v=0,acc=0,gear=0,rpm=800;
 const stage=$('stage');
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;stage.appendChild(R.domElement);
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,.1,100);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(25,1,.1,100);
 // Studio-Spiegelungen
 const env=new THREE.Scene();env.background=new THREE.Color(0x46505c);
 [[0,8,0,14,.2,6,3],[0,3,9,12,1.5,.2,2],[0,2,-9,12,.6,.2,1.5],[9,3,0,.2,3,5,1.5],[0,-6,0,30,.2,30,.15]].forEach(a=>{
 const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),new THREE.MeshBasicMaterial({color:new THREE.Color(a[6],a[6],a[6])}));m.position.set(a[0],a[1],a[2]);env.add(m)});
 scene.environment=new THREE.PMREMGenerator(R).fromScene(env,.03).texture;
-const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(4,6,5);scene.add(sun,new THREE.AmbientLight(0xffffff,.25));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(4,6,5);scene.add(sun,new THREE.AmbientLight(0xffffff,.28));
 const std=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 const black=std(0x0b0d10,.2,.6),chrome=std(0xdddddd,1,.18),glass=std(0x0a1018,.9,.05);
 const lamp=new THREE.MeshBasicMaterial({color:0xf4f9ff}),tail=new THREE.MeshBasicMaterial({color:0x660008});
@@ -127,10 +147,10 @@ function loft(x0,x1,f,taper,mats,pick){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  let start=0;idx.forEach((l,k)=>{g.addGroup(start,l.length,k);start+=l.length});g.setIndex([].concat(...idx));g.computeVertexNormals();
  return new THREE.Mesh(g,mats)}
-let model,body,wheels=[];
+let model,body,wheels=[],frontPivots=[];
 function build(c){
  if(model){scene.remove(model);model.traverse(o=>o.geometry&&o.geometry.dispose())}
- model=new THREE.Group();body=new THREE.Group();model.add(body);wheels=[];
+ model=new THREE.Group();body=new THREE.Group();model.add(body);wheels=[];frontPivots=[];
  const paint=new THREE.MeshPhysicalMaterial({color:c.c,metalness:.65,roughness:.24,clearcoat:1,clearcoatRoughness:.03,side:2});
  paint.color.convertSRGBToLinear();
  const h=c.L/2,ax=h-.82,ar=c.r+.08,[a,b,d,e]=c.top,W=c.W/2;
@@ -149,15 +169,16 @@ function build(c){
   add(body,new THREE.BoxGeometry(.22,.03,.03),chrome,-.25,c.belt-.14,z*(W*.985));
   for(const x of[-ax,ax]){
    add(body,new THREE.CylinderGeometry(ar,ar,.1,32),black,x,c.r,z*(W-.42)).rotation.x=Math.PI/2;
-   const fix=new THREE.Group();fix.position.set(x,c.r,z*(W-.1));model.add(fix);
-   const w=new THREE.Group();fix.add(w);wheels.push(w);
+   const steer=new THREE.Group();steer.position.set(x,c.r,z*(W-.1));model.add(steer);
+   if(x>0)frontPivots.push(steer);
+   const w=new THREE.Group();steer.add(w);wheels.push(w);
    add(w,new THREE.TorusGeometry(c.r-.09,.09,24,64),black).scale.z=1.5;
    add(w,new THREE.CylinderGeometry(c.r-.14,c.r-.14,.03,48),std(0x777f88,1,.45),0,0,z*.02).rotation.x=Math.PI/2;
    add(w,new THREE.TorusGeometry(c.r-.13,.022,16,64),chrome,0,0,z*.12);
    for(let i=0;i<10;i++){const sp=new THREE.Group();sp.rotation.z=Math.floor(i/2)*Math.PI*.4+(i%2?.17:-.17);w.add(sp);
     add(sp,new THREE.BoxGeometry(.032,c.r-.14,.03),chrome,0,(c.r-.14)/2,z*.12)}
    add(w,new THREE.SphereGeometry(.065,20,14),chrome,0,0,z*.115);
-   add(fix,new THREE.BoxGeometry(.1,.2,.05),std(0xd4112a,.4,.35),-c.r*.5,.03,z*.07)}
+   add(steer,new THREE.BoxGeometry(.1,.2,.05),std(0xd4112a,.4,.35),-c.r*.5,.03,z*.07)}
  }
  add(body,new THREE.SphereGeometry(.14,24,16),black,h-.08,.45,0).scale.set(.7,.75,c.W*2.2);
  for(const z of[-1,1]){
@@ -178,11 +199,11 @@ function build(c){
  scene.add(model)}
 // weicher Schatten und Fahrbahnstriche
 const cv=document.createElement('canvas');cv.width=cv.height=128;const x2=cv.getContext('2d');
-const gr=x2.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.65)');gr.addColorStop(1,'rgba(0,0,0,0)');x2.fillStyle=gr;x2.fillRect(0,0,128,128);
-add(scene,new THREE.PlaneGeometry(6,3.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}),0,.005,0).rotation.x=-Math.PI/2;
+const gr=x2.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.72)');gr.addColorStop(1,'rgba(0,0,0,0)');x2.fillStyle=gr;x2.fillRect(0,0,128,128);
+add(scene,new THREE.PlaneGeometry(6.4,3.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}),0,.005,0).rotation.x=-Math.PI/2;
 const dashes=[];for(let i=0;i<14;i++)for(const z of[-1.9,1.9])dashes.push(add(scene,new THREE.BoxGeometry(.9,.01,.06),new THREE.MeshBasicMaterial({color:0x7d8896}),i*2-14,0,z));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;
- const d=Math.max(10,13.5/cam.aspect);cam.position.set(d*.64,d*.23,d*.73);cam.lookAt(0,.65,0);cam.updateProjectionMatrix()}
+ const d=Math.max(10.5,14/cam.aspect);cam.position.set(d*.66,d*.25,d*.74);cam.lookAt(0,.65,0);cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);
 
 add(scene,new THREE.RingGeometry(3,3.03,96),new THREE.MeshBasicMaterial({color:0x35d6ff,side:2}),0,.002,0).rotation.x=-Math.PI/2;
@@ -215,11 +236,18 @@ function sound(){
  set(filt.frequency,cut);set(out.gain,on?vol:0);set(nGain.gain,Math.min(v/200,.5)+(car.ev?0:load*car.rough*.3))}
 
 /* ---------- Fahren ---------- */
-let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,lock;
+let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,steerLeft=false,steerRight=false,steerAngle=0,lock;
 function drive(dt){
  if(gas||brake){const a=brake?-7:5*(1-v/320);v=Math.max(0,v+a*dt*3.6);acc+=(a-acc)*Math.min(1,dt*6)}
  else if(gpsOn){const stale=performance.now()-fixAt>4000;v+=(target-v)*Math.min(1,dt*2.5);acc+=((stale?0:gpsAcc)-acc)*Math.min(1,dt*3)}
  else{const a=v>0?-.15-v*.002:0;v=Math.max(0,v+a*dt*3.6);acc+=(a-acc)*Math.min(1,dt*6)}
+ const input=(steerRight?1:0)-(steerLeft?1:0);
+ const maxSteer=.48;
+ steerAngle+=(input*maxSteer-steerAngle)*Math.min(1,dt*8);
+ if((!gpsOn||gas||brake)&&v>.2){
+  const turnRate=steerAngle*(1.9+Math.min(v,120)/55)*(v<8?v/8:1);
+  head=(head+turnRate*dt*57.2958+360)%360;
+ }
  if(car.ev){rpm=v*75;return}
  const g=car.g;
  while(gear<g.length-1&&v>g[gear]*(acc>1.5?.9:.6))gear++;
@@ -236,7 +264,7 @@ function onPos(p){
  const kmh=(s||0)<.6?0:s*3.6;
  if(last&&kmh-last.v>60*Math.max(1,t-last.t))return; // Ausreißer
  if(last){const k=Math.PI/180,dx=(c.longitude-last.lo)*k*Math.cos(c.latitude*k),dy=(c.latitude-last.la)*k,m=Math.hypot(dx,dy)*6371000;
-  if(kmh>3&&t-last.t<15){dist+=m;head=Number.isFinite(c.heading)?c.heading:(Math.atan2(dx,dy)/k+360)%360}}
+  if(kmh>3&&t-last.t<15){dist+=m;head=Number.isFinite(c.heading)&&c.heading>=0?c.heading:(Math.atan2(dx,dy)/k+360)%360}}
  pos=[c.latitude,c.longitude];
  if(last&&t>last.t)gpsAcc=gpsAcc*.4+.6*(kmh-last.v)/3.6/(t-last.t);
  last={la:c.latitude,lo:c.longitude,t,v:kmh};target=kmh;fixAt=performance.now();
@@ -252,9 +280,13 @@ $('gps').onclick=async e=>{
   $('info').textContent=err.code==1?'Standort blockiert. Erlaube ihn im Browser und öffne die Seite über HTTPS.':'Kein GPS-Signal. Geh ins Freie.';
   if(err.code==1){navigator.geolocation.clearWatch(id);gpsOn=false;$('gps').setAttribute('aria-pressed',false)}},{enableHighAccuracy:true,maximumAge:0});
  try{lock=await navigator.wakeLock.request('screen')}catch(_){}};
-for(const [id,set] of [['gas',x=>gas=x],['brk',x=>brake=x]]){const b=$(id);
+for(const [id,set] of [['gas',x=>gas=x],['brk',x=>brake=x],['left',x=>steerLeft=x],['right',x=>steerRight=x]]){const b=$(id);
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)};b.onpointerup=b.onpointercancel=()=>set(false)}
-const key=d=>e=>{if(e.key==='ArrowUp')gas=d;if(e.key==='ArrowDown')brake=d};
+const key=d=>e=>{
+ if(e.key==='ArrowUp')gas=d;
+ if(e.key==='ArrowDown')brake=d;
+ if(e.key==='ArrowLeft')steerLeft=d;
+ if(e.key==='ArrowRight')steerRight=d};
 onkeydown=key(true);onkeyup=key(false);
 
 build(car);
@@ -278,18 +310,36 @@ dashes.forEach(d=>d.visible=false);
 R.setSize(300,160,false);cam.aspect=300/160;cam.position.set(6.4,2.3,7.3);cam.lookAt(0,.7,0);cam.updateProjectionMatrix();
 CARS.forEach((c,i)=>{build(c);R.render(scene,cam);const img=new Image();img.alt='';img.src=R.domElement.toDataURL();$('cars').children[i].prepend(img)});
 build(car);resize();
-let map,pos=[52.5163,13.3777],head=90,shownHead=90,dist=0,topV=0,mapAt=0;
-if(window.L){map=L.map('map',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,zoomSnap:.5}).setView(pos,17);
- const tiles=L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,{maxZoom:19}).addTo(map);
+
+let map,pos=[52.5163,13.3777],head=0,shownHead=0,dist=0,topV=0,mapAt=0,lastZoom=17.5;
+if(window.L){
+ map=L.map('map',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,zoomSnap:.25}).setView(pos,lastZoom);
+ const tiles=L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,{maxZoom:20}).addTo(map);
  tiles.once('tileerror',()=>$('info').textContent='Karte nicht erreichbar. Tacho und GPS laufen trotzdem.')}
+
+function advanceGeo(lat,lon,bearingDeg,meters){
+ const rad=Math.PI/180,br=bearingDeg*rad,R_EARTH=6378137;
+ const dLat=(Math.cos(br)*meters)/R_EARTH;
+ const dLon=(Math.sin(br)*meters)/(R_EARTH*Math.cos(lat*rad));
+ return [lat+dLat/rad,lon+dLon/rad];
+}
+
 function travel(dt,now){
- const demo=!gpsOn||gas||brake;
- if(demo&&v>0){const m=v/3.6*dt,r=head*Math.PI/180;pos=[pos[0]+Math.cos(r)*m/111320,pos[1]+Math.sin(r)*m/(111320*Math.cos(pos[0]*Math.PI/180))]}
+ const demo=!gpsOn||gas||brake||steerLeft||steerRight;
+ if(demo&&v>0){
+  const m=v/3.6*dt;
+  pos=advanceGeo(pos[0],pos[1],head,m);
+  dist+=m;
+ }
  topV=Math.max(topV,v);
- shownHead+=(((head-shownHead)%360+540)%360-180)*Math.min(1,dt*3);
- if(now-mapAt<120)return;mapAt=now;
- $('map').style.transform=`rotateX(64deg) rotate(${131-shownHead}deg)`;
- if(map)map.setView(pos,v>90?16:v>45?16.5:17.5,{animate:false});
+ shownHead+=(((head-shownHead)%360+540)%360-180)*Math.min(1,dt*7);
+ const zTarget=v>130?16.25:v>75?17:17.75;
+ lastZoom+=(zTarget-lastZoom)*Math.min(1,dt*3);
+ if(now-mapAt<33)return;mapAt=now;
+ // In Tesla-Ansicht zeigt "vorne" (0° Heading) nach oben auf dem Bildschirm
+ $('map').style.transform=`rotateX(62deg) rotate(${-shownHead}deg)`;
+ $('nav-beam').style.transform=`translate(-50%,-100%) rotate(${steerAngle*.55}rad)`;
+ if(map)map.setView(pos,lastZoom,{animate:false});
  $('km').textContent=(dist/1000).toFixed(2).replace('.',',');$('top').textContent=Math.round(topV)}
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&gpsOn)try{lock=await navigator.wakeLock.request('screen')}catch(_){}});
 let prev=performance.now();
@@ -299,14 +349,17 @@ let prev=performance.now();
  drive(dt);sound();travel(dt,now||0);
  if(gpsOn&&fixAt&&performance.now()-fixAt>4000)$('sig').textContent='Signal verloren';
  const ms=v/3.6;
+ frontPivots.forEach(p=>p.rotation.y=-steerAngle);
  wheels.forEach(w=>w.rotation.z-=Math.min(ms/car.r*dt,.5));
  dashes.forEach(d=>{d.position.x-=ms*dt;if(d.position.x<-14)d.position.x+=28});
  body.rotation.z+=(Math.max(-.025,Math.min(.025,acc*.006))-body.rotation.z)*.08;
+ body.rotation.x+=(Math.max(-.04,Math.min(.04,-steerAngle*Math.min(1,v/25)*.08))-body.rotation.x)*.1;
  $('v').textContent=Math.round(v);
  $('state').textContent=acc<-1&&v>2?'Bremst':acc>.5?'Beschleunigt':v<2?'Steht':'Rollt';
  $('arc').style.strokeDasharray=Math.min(75,v/MAX*75)+' 100';
  $('rpm').style.strokeDasharray=Math.min(75,(car.ev?v/MAX:rpm/car.max)*75)+' 100';
  $('gas').classList.toggle('down',gas);$('brk').classList.toggle('down',brake);
+ $('left').classList.toggle('down',steerLeft);$('right').classList.toggle('down',steerRight);
  R.render(scene,cam);
 })();
 </script>

@@ -91,7 +91,7 @@ nav small{display:none}
 <button id="brk">Bremse</button>
 </div>
 <div class="extra"><button id="load">Eigenes 3D-Modell laden (.glb)</button><button id="turn" hidden>Umdrehen</button><button id="orig" hidden>Zurück</button><input id="file" type="file" accept=".glb" hidden></div>
-<div id="info">Ohne GPS kannst du mit gehaltenem Gas und Bremse (oder Pfeiltasten) testen.</div>
+<div id="info">Automatik aktiv – oder Gas/Bremse (Pfeiltasten ↑/↓) bzw. GPS starten.</div>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -101,11 +101,11 @@ const $=id=>document.getElementById(id);
 const CARTO_API_KEY='cb1_2ise_4_a09087767dab4ce4af778087';
 // Maße in Metern; top = Dachlinie der Kabine (x,y), vorne ist +x
 const CARS=[
-{n:'Sportcoupé',s:'V8',c:0xc4122f,L:4.6,W:1.95,belt:.92,hood:.82,r:.37,top:[[-1.55,.92],[-.75,1.3],[.15,1.32],[.95,.9]],cyl:8,idle:750,max:7000,g:[60,100,145,195,260,330],rough:.5},
-{n:'Limousine',s:'Elektro',c:0xdfe4ea,L:4.7,W:1.9,belt:.95,hood:.8,r:.36,top:[[-1.7,.98],[-.8,1.44],[.25,1.45],[1.25,.9]],ev:1},
-{n:'Hot Hatch',s:'4-Zylinder Turbo',c:0x1459d9,L:4.1,W:1.82,belt:.98,hood:.86,r:.34,top:[[-2,.98],[-1.75,1.45],[.05,1.48],[.95,.95]],cyl:4,idle:850,max:6800,g:[45,80,115,155,200,260],rough:.25},
-{n:'Geländewagen',s:'V6 Diesel',c:0x3d4a3e,L:4.7,W:2,belt:1.15,hood:1.08,r:.43,top:[[-2.28,1.15],[-2.15,1.85],[.35,1.85],[.95,1.12]],cyl:6,idle:700,max:4400,g:[30,55,85,120,160,220],rough:.8},
-{n:'Supersportler',s:'V12',c:0xffb000,L:4.7,W:2.08,belt:.82,hood:.62,r:.37,top:[[-1.3,.86],[-.35,1.14],[.25,1.14],[1.2,.72]],cyl:12,idle:950,max:9000,g:[85,135,185,240,300,380],rough:.15}];
+{n:'Sportcoupé',s:'V8',c:0xc4122f,L:4.6,W:1.95,belt:.92,hood:.82,r:.37,top:[[-1.55,.92],[-.75,1.3],[.15,1.32],[.95,.9]],cyl:8,idle:750,max:7000,g:[60,100,145,195,260,330],rough:.5,pwr:6.2},
+{n:'Limousine',s:'Elektro',c:0xdfe4ea,L:4.7,W:1.9,belt:.95,hood:.8,r:.36,top:[[-1.7,.98],[-.8,1.44],[.25,1.45],[1.25,.9]],ev:1,pwr:5.5},
+{n:'Hot Hatch',s:'4-Zylinder Turbo',c:0x1459d9,L:4.1,W:1.82,belt:.98,hood:.86,r:.34,top:[[-2,.98],[-1.75,1.45],[.05,1.48],[.95,.95]],cyl:4,idle:850,max:6800,g:[45,80,115,155,200,260],rough:.25,pwr:5.8},
+{n:'Geländewagen',s:'V6 Diesel',c:0x3d4a3e,L:4.7,W:2,belt:1.15,hood:1.08,r:.43,top:[[-2.28,1.15],[-2.15,1.85],[.35,1.85],[.95,1.12]],cyl:6,idle:700,max:4400,g:[30,55,85,120,160,220],rough:.8,pwr:4.1},
+{n:'Supersportler',s:'V12',c:0xffb000,L:4.7,W:2.08,belt:.82,hood:.62,r:.37,top:[[-1.3,.86],[-.35,1.14],[.25,1.14],[1.2,.72]],cyl:12,idle:950,max:9000,g:[85,135,185,240,300,380],rough:.15,pwr:7.6}];
 let car=CARS[0],v=0,acc=0,gear=0,rpm=800;
 
 /* ---------- 3D ---------- */
@@ -226,28 +226,39 @@ function sound(){
  set(filt.frequency,cut);set(out.gain,on?vol:0);set(nGain.gain,Math.min(v/200,.5)+(car.ev?0:load*car.rough*.3))}
 
 /* ---------- Fahren ---------- */
-let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,lock;
+let gpsOn=false,target=0,gpsAcc=0,last=null,fixAt=0,gas=false,brake=false,autoPhase=0,lock;
 function drive(dt){
  const manual=gas||brake;
+ const ms=v/3.6;
+ const topSpeed=car.g?car.g[car.g.length-1]:260;
  if(manual){
-  const a=brake?-7:5*(1-v/320);
+  // Realistischere Beschleunigung mit Luftwiderstand & Bremskraft
+  const driveForce=gas?(car.pwr||5.5)*(1-Math.pow(v/(topSpeed*1.12),1.8)):0;
+  const brakeForce=brake?8.2:0;
+  const drag=.018*ms*ms+.16*ms;
+  const a=driveForce-brakeForce-(v>0.2?drag:0);
   v=Math.max(0,v+a*dt*3.6);
-  acc+=(a-acc)*Math.min(1,dt*6);
+  acc+=(a-acc)*Math.min(1,dt*8);
  }else if(gpsOn){
   const stale=performance.now()-fixAt>4000;
   v+=(target-v)*Math.min(1,dt*2.5);
   acc+=((stale?0:gpsAcc)-acc)*Math.min(1,dt*3);
  }else{
-  // Automatik ohne eigenes Gas: gleichmäßiges Fahren geradeaus
-  const cruise=45;
-  v+=(cruise-v)*Math.min(1,dt*1.2);
-  acc+=(0-acc)*Math.min(1,dt*4);
+  // Flüssiger Automatik-Modus: sanfte Tempo-Wellen & ruhige Straßenkurven
+  autoPhase+=dt*.42;
+  const autoTarget=52+Math.sin(autoPhase)*18;
+  const rawA=(autoTarget-v)/3.6*1.1;
+  const a=Math.max(-3.5,Math.min(3.5,rawA));
+  v=Math.max(0,v+a*dt*3.6);
+  acc+=(a-acc)*Math.min(1,dt*5);
+  const smoothCurve=Math.sin(autoPhase*.7)*8.5;
+  head=(head+smoothCurve*dt+360)%360;
  }
  if(car.ev){rpm=v*75;return}
  const g=car.g;
- while(gear<g.length-1&&v>g[gear]*(acc>1.5?.9:.6))gear++;
- while(gear>0&&v<g[gear-1]*.45)gear--;
- const goal=v<3?car.idle+(gas?car.max*.4:0):Math.max(car.idle,Math.min(car.max,v/g[gear]*car.max));
+ while(gear<g.length-1&&v>g[gear]*(acc>1.2?.92:.65))gear++;
+ while(gear>0&&v<g[gear-1]*.48)gear--;
+ const goal=v<2.5?car.idle+(gas?car.max*.38:0):Math.max(car.idle,Math.min(car.max,v/g[gear]*car.max));
  rpm+=(goal-rpm)*Math.min(1,dt*9)}
 function onPos(p){
  const c=p.coords,t=p.timestamp/1000;
@@ -325,7 +336,7 @@ function travel(dt,now){
  topV=Math.max(topV,v);
  const zTarget=v>130?13.5:v>70?14:14.5;
  lastZoom+=(zTarget-lastZoom)*Math.min(1,dt*2.5);
- if(now-mapAt<40)return;mapAt=now;
+ if(now-mapAt<33)return;mapAt=now;
  $('map').style.transform=`rotateX(62deg) rotate(${-head}deg)`;
  if(map)map.setView(pos,lastZoom,{animate:false});
  $('km').textContent=(dist/1000).toFixed(2).replace('.',',');$('top').textContent=Math.round(topV)}
@@ -339,7 +350,8 @@ let prev=performance.now();
  const ms=v/3.6;
  wheels.forEach(w=>w.rotation.z-=Math.min(ms/car.r*dt,.5));
  dashes.forEach(d=>{d.position.x-=ms*dt;if(d.position.x<-14)d.position.x+=28});
- body.rotation.z+=(Math.max(-.025,Math.min(.025,acc*.006))-body.rotation.z)*.08;
+ body.rotation.z+=(Math.max(-.03,Math.min(.03,acc*.007))-body.rotation.z)*.1;
+ body.rotation.x+=(Math.max(-.025,Math.min(.025,Math.sin(autoPhase*.7)*.015))-body.rotation.x)*.08;
  $('v').textContent=Math.round(v);
  $('state').textContent=acc<-1&&v>2?'Bremst':acc>.5?'Beschleunigt':v<2?'Steht':'Rollt';
  $('arc').style.strokeDasharray=Math.min(75,v/MAX*75)+' 100';

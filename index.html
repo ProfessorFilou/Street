@@ -87,6 +87,7 @@ nav small{display:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+const CARTO_API_KEY='cb1_2ise_4_a09087767dab4ce4af778087';
 // Maße in Metern; top = Dachlinie der Kabine (x,y), vorne ist +x
 const CARS=[
 {n:'Sportcoupé',s:'V8',c:0xc4122f,L:4.6,W:1.95,belt:.92,hood:.82,r:.37,top:[[-1.55,.92],[-.75,1.3],[.15,1.32],[.95,.9]],cyl:8,idle:750,max:7000,g:[60,100,145,195,260,330],rough:.5},
@@ -279,7 +280,7 @@ CARS.forEach((c,i)=>{build(c);R.render(scene,cam);const img=new Image();img.alt=
 build(car);resize();
 let map,pos=[52.5163,13.3777],head=90,shownHead=90,dist=0,topV=0,mapAt=0;
 if(window.L){map=L.map('map',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,zoomSnap:.5}).setView(pos,17);
- const tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+ const tiles=L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,{maxZoom:19}).addTo(map);
  tiles.once('tileerror',()=>$('info').textContent='Karte nicht erreichbar. Tacho und GPS laufen trotzdem.')}
 function travel(dt,now){
  const demo=!gpsOn||gas||brake;

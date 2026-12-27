@@ -10,12 +10,12 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 
 - **Falke, Komet, Dachs, Blitz, Donner, Ronin:** eigene Fahrphysik mit Motorkennlinie, Gängen, Gewichtsverlagerung und Reifen, die bei jedem Tempo wegrutschen können
 - **Auto Drive:** fährt in der rechten Spur, bremst vor Kurven, folgt mit Abstand und überholt nur, wenn Gegenverkehr und Strecke es zulassen, umfährt Unfälle und findet von neben der Straße zurück
-- **Verfolgungsjagd:** Flucht bis zur Grenze, mit jedem Level weiter. Streifen lassen sich rammen und überschlagen sich in Zeitlupe, Sperren mit Rampe, Nagelbänder, Hubschrauber, unterwegs Nitro, Reparatur und Elektroschock
-- **Sprungpark:** Schanzen mit Turbo-Streifen und passender Landung, Busse, Halfpipes, Feuerringe, Kistenstapel, Punkte für Weite, Salti und Drehungen
+- **Verfolgungsjagd:** Flucht bis zur Grenze, mit jedem Level weiter. Streifen lassen sich rammen und überschlagen sich in Zeitlupe, Sperren mit Rampe, Nagelbänder, Hubschrauber, Radar, unterwegs Nitro, Reparatur und Elektroschock
+- **Sprungpark:** Schanzen mit Turbo-Streifen und passender Landung, Busse, Halfpipes, Feuerringe, Kistenstapel, ein Sprung nach dem anderen bis 180 m weit. Salti, Fassrollen und Drehungen mit einem Tipp
 - **Dörfer und Stadt:** Fachwerk, Chalets, Küstenorte, Westernstädte und Häuserzeilen mit Fenstern, Läden, Balkonen, Kirchen, Laternen und geparkten Autos
 - **Kuppen:** In den Bergen und in der Wüste hebt das Auto ab etwa 100 km/h ab
 - **Rennen:** 3 bis 20 km gegen bis zu sieben Autos mit derselben Fahrphysik, drei Stärken, Windschatten, Bestzeiten
-- **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Lässt sich ausschalten
+- **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Drei Stufen: aus, normal, realistisch
 - **Werkstatt:** Lack, Folien, Felgen, Flügel, Breitbau, Unterbodenlicht, Innenraum, Kennzeichen, Motor, Reifen, Bremsen, Gewicht, Getriebe
 - **Replay:** die letzten 100 Sekunden mit Kinokamera und Zeitlupe, als Video speicherbar
 - **Grafik:** Ultra bis Sparsam. Schwache Geräte starten sparsam, die Auflösung passt sich an
@@ -28,7 +28,7 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 | WASD oder Pfeile | Fahren |
 | Leertaste | Handbremse, zum Rutschen |
 | Shift | Nitro |
-| In der Luft | Bremse: Rückwärtssalto. Gas neu drücken: Vorwärtssalto. Leertaste und lenken: Fassrolle |
+| In der Luft | Lenken: Fassrolle. Bremse: Rückwärtssalto. Gas neu drücken: Vorwärtssalto. Leertaste und lenken: Drehung |
 | V | Maus oder Tastatur lenkt |
 | 1 oder F | Auto Drive |
 | 2 / 3 | Auto Steer / Auto Gas |

@@ -1,5 +1,5 @@
 // Aufzeichnung der letzten 100 Sekunden, 30 Bilder je Sekunde, mit Zwischenbildern beim Abspielen
-export const HZ=30,N=HZ*100,S=10,F=24;
+export const HZ=30,N=HZ*100,S=16,F=24;
 export class Tape{
  constructor(){this.b=new Float64Array(N*S*F);this.x=new Float64Array(N*6);this.reset()}
  reset(){this.n=0;this.t=0;this.ev=[]}

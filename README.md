@@ -1,8 +1,8 @@
 # Street
 
-![Getunter orangefarbener Sportwagen in der Wüste](vorschau.jpg)
+![Sportwagen in einem Alpendorf](vorschau.jpg)
 
-Endlose Straße durch Alpen, Küste, Wüste und Stadt. Sechs Autos, Werkstatt, Rennen, Replay, fünf Wetter- und Lichtstimmungen, drei Jahreszeiten.
+Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Rennen, Verfolgungsjagd und Sprungpark mit sechs Autos. Deutsch und Englisch, km/h und mph.
 
 - **Spielen:** https://professorfilou.de/Street/
 
@@ -10,6 +10,10 @@ Endlose Straße durch Alpen, Küste, Wüste und Stadt. Sechs Autos, Werkstatt, R
 
 - **Falke, Komet, Dachs, Blitz, Donner, Ronin:** eigene Fahrphysik mit Motorkennlinie, Gängen, Gewichtsverlagerung und Reifen, die bei jedem Tempo wegrutschen können
 - **Auto Drive:** fährt in der rechten Spur, bremst vor Kurven, folgt mit Abstand und überholt nur, wenn Gegenverkehr und Strecke es zulassen, umfährt Unfälle und findet von neben der Straße zurück
+- **Verfolgungsjagd:** fünf Fahndungsstufen, Streifen mit echter Fahrphysik, Straßensperren, Nagelbänder, Hubschrauber mit Suchscheinwerfer
+- **Sprungpark:** Schanzen, Busse, Halfpipes, Feuerringe, Kistenstapel, Punkte für Weite, Salti und Drehungen
+- **Dörfer und Stadt:** Fachwerk, Chalets, Küstenorte, Westernstädte und Häuserzeilen mit Fenstern, Läden, Balkonen, Kirchen, Laternen und geparkten Autos
+- **Kuppen:** In den Bergen und in der Wüste hebt das Auto ab etwa 100 km/h ab
 - **Rennen:** 3 bis 20 km gegen bis zu sieben Autos mit derselben Fahrphysik, drei Stärken, Windschatten, Bestzeiten
 - **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Lässt sich ausschalten
 - **Werkstatt:** Lack, Folien, Felgen, Flügel, Breitbau, Unterbodenlicht, Innenraum, Kennzeichen, Motor, Reifen, Bremsen, Gewicht, Getriebe
@@ -22,6 +26,8 @@ Endlose Straße durch Alpen, Küste, Wüste und Stadt. Sechs Autos, Werkstatt, R
 | --- | --- |
 | WASD oder Pfeile | Fahren |
 | Leertaste | Handbremse, zum Rutschen |
+| Shift | Nitro |
+| In der Luft | Bremse: Rückwärtssalto. Gas neu drücken: Vorwärtssalto. Leertaste und lenken: Fassrolle |
 | V | Maus oder Tastatur lenkt |
 | 1 oder F | Auto Drive |
 | 2 / 3 | Auto Steer / Auto Gas |
@@ -41,7 +47,7 @@ Gamepad und Touch gehen auch.
 
 ## Quellen
 
-- Komet: [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) von Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0, angepasst. 
-- Alle anderen Autos und ihre Innenräume, Palmen, Kakteen und Häuser: eigene Entwürfe
+- Räder: aus [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) von Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0, angepasst. 
+- Alle Autos und ihre Innenräume, Palmen, Kakteen und Häuser: eigene Entwürfe
 - Bäume, Rinde, Boden: [EZ-Tree](https://github.com/dgreenheck/ez-tree), MIT
 - 3D: [three.js](https://threejs.org), MIT. Schrift: Archivo, OFL

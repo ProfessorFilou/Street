@@ -9,7 +9,7 @@ export const clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);
 const W=150;
 export class Road{
  constructor(seed,curvy=1){setSeed(seed);this.cv=curvy;this.x=[];this.z=[];this.y=[];this.tx=[];this.tz=[];this.k=[];this.xs=[];this.ys=[];this.sx=[0];this.sy=[0];this.px=0;this.pz=1400;this.rc=[new Map(),new Map()];this.ensureN(1200)}
- head(s){const q=(noise(s/520,3.5)*2-1)*1.75+(noise(s/170,9.5)*2-1)*.72*this.cv+(noise(s/1500,5.5)*2-1)*.5;return 1.24*Math.tanh(q*(.75+.35*this.cv))}
+ head(s){if(this.cv<.2)s/=2.9;const q=(noise(s/520,3.5)*2-1)*1.75+(noise(s/210,9.5)*2-1)*.62*this.cv+(noise(s/1500,5.5)*2-1)*.5;return 1.24*Math.tanh(q*(.75+.35*this.cv))}
  elev(s){return 7.5+92*ss(700,3200,s)*ss(.26,.80,noise(s/5200+.35,71.5))+9*noise(s/430,33.5)}
  ensureN(n){while(this.x.length<n+W*2){const i=this.x.length,s=i*STEP,h=this.head(s),h2=this.head(s+STEP);const tx=Math.sin(h),tz=-Math.cos(h);this.px+=Math.sin((h+h2)/2)*STEP;this.pz-=Math.cos((h+h2)/2)*STEP;const y=this.elev(s);this.x.push(this.px);this.z.push(this.pz);this.y.push(y);this.tx.push(Math.sin(h2));this.tz.push(-Math.cos(h2));this.k.push((this.head(s+2*STEP)-h)/(2*STEP));this.sx.push(this.sx[i]+this.px);this.sy.push(this.sy[i]+y)}
   while(this.xs.length<this.x.length-W){const i=this.xs.length,a=Math.max(0,i-W),b=i+W;this.xs.push((this.sx[b]-this.sx[a])/(b-a));this.ys.push((this.sy[b]-this.sy[a])/(b-a))}}

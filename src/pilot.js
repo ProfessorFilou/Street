@@ -14,7 +14,7 @@ export class Pilot{
  // höchstes Tempo an einer Stelle voraus (m)
  kAt(x){const R=this.W.R;return Math.abs(R.k[Math.min(R.k.length-2,Math.max(0,Math.round(this.P.c.s+x/2)))])}
  kv(x){const Y=this.W.R.y,i=Math.min(Y.length-5,Math.max(4,Math.round(this.P.c.s+x/2)));return(2*Y[i]-Y[i-4]-Y[i+4])/64}
- vCurve(x,S){const h=this.kv(x),q=h>.004?Math.sqrt((S.ay>6?8.2:6)/h):1e3;return Math.min(q,this.vLat(x,S))}
+ vCurve(x,S){const h=Math.max(0,this.kv(x)),l=this.vLat(x,S);return 1/Math.sqrt(1/(l*l)+h/(S.ay>6?7.6:6.2))}
  vLat(x,S){return Math.sqrt(S.ay*(this.ayf||1)*this.g/Math.max(this.kAt(x),2e-5))}
  cap(v){const P=this.P;return Math.min(P.C.mu*P.mu*(P.C.split>.1?.9:.62)*G0,P.P0*.8/P.m/Math.max(v,6))-P.C.cda*.6*v*v/P.m}
  // simuliert das Überholen einer Gruppe: Zeit, Weg, und ob Gegenverkehr und Kurven es erlauben

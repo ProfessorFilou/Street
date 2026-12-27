@@ -19,12 +19,14 @@ C.lights_fragment_begin=C.lights_fragment_begin.replace(/(getSunLightInfo[\s\S]*
 #endif`);
 export function patch(m,key,fn){m.onBeforeCompile=s=>{Object.assign(s.uniforms,G);fn&&fn(s)};m.customProgramCacheKey=()=>key;return m}
 THREE.Material.prototype.onBeforeCompile=function(s){if(s.uniforms)Object.assign(s.uniforms,G)};
+// Auf schwachen Geräten halb so viele Rauschstufen in allen Materialien
+export const LQ=(()=>{try{const q=JSON.parse(localStorage.getItem('street.set')||'{}');return q.q?q.q=='spar'||q.qv!=2&&/Android/i.test(navigator.userAgent):/Android/i.test(navigator.userAgent)}catch(e){return false}})(),OC=LQ?2:4,ON=LQ?'.75':'.9375';
 export const NOISE=`
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
-float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.3;a*=.5;}return s/.9375;}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<${OC};i++){s+=a*vn(p);p=p*2.03+17.3;a*=.5;}return s/${ON};}
 float vP(vec2 w,float n){vec2 p=w*(n/8192.),i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 a=mod(i,n),b=mod(i+1.,n);return mix(mix(h21(a),h21(vec2(b.x,a.y)),f.x),mix(h21(vec2(a.x,b.y)),h21(b),f.x),f.y);}
-float fP(vec2 w,float n){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vP(w+float(i)*37.,n);n*=2.;a*=.5;}return s/.9375;}`;
+float fP(vec2 w,float n){float s=0.,a=.5;for(int i=0;i<${OC};i++){s+=a*vP(w+float(i)*37.,n);n*=2.;a*=.5;}return s/${ON};}`;
 
 // ---------- Himmel: Streulicht + volumetrische Wolken, einmal gebacken ----------
 const SKYF=`varying vec3 vD;uniform vec3 uSun;uniform float uCover,uEnv,uNight,uDark,uGray;uniform int uSteps;
@@ -114,10 +116,10 @@ export class Post{
  render(scene,cam,carI,dt,out=null){const r=this.r,u=this.u,o=this.opt;r.setRenderTarget(this.A);r.render(scene,cam);
   u.tC.value=this.A.texture;u.tD.value=this.A.depthTexture;u.uPI.value.copy(cam.projectionMatrixInverse);u.uVI.value.copy(cam.matrixWorld);u.uP.value.copy(cam.projectionMatrix);u.uV.value.copy(cam.matrixWorldInverse);u.uPrev.value.copy(this.pvp);u.uCarI.value.copy(carI);
   u.uAO.value=o.ao?.85:0;u.uMB.value=o.mb&&dt>0?Math.min(1.2,.011/dt)*.9:0;u.uN.value=o.n;u.uSSR.value=o.ssr?1:0;
-  if(o.ao)this.pass(this.ao,this.AO);u.tAO.value=this.AO.texture;this.pass(this.mb,this.B);this.pvp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
-  let src=this.B;for(let i=0;i<6;i++){const t=this.bl[i];this.dn.uniforms.tC.value=src.texture;this.dn.uniforms.uE.value.set(1/src.width,1/src.height);this.dn.uniforms.uT.value=i?0:this.bloomT??1.6;this.pass(this.dn,t);src=t}
-  for(let i=5;i>0;i--){this.up.uniforms.tC.value=this.bl[i].texture;this.up.uniforms.uE.value.set(.7/this.bl[i].width,.7/this.bl[i].height);this.pass(this.up,this.bl[i-1],false)}
-  this.fin.uniforms.tC.value=this.B.texture;this.fin.uniforms.tB.value=this.bl[0].texture;this.pass(this.fin,out);r.setRenderTarget(null)}
+  if(o.ao)this.pass(this.ao,this.AO);u.tAO.value=this.AO.texture;const lite=!o.ao&&!o.mb&&!o.ssr,N=lite?4:6,fin=lite?this.A:this.B;if(!lite)this.pass(this.mb,this.B);this.pvp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  let src=fin;for(let i=0;i<N;i++){const t=this.bl[i];this.dn.uniforms.tC.value=src.texture;this.dn.uniforms.uE.value.set(1/src.width,1/src.height);this.dn.uniforms.uT.value=i?0:this.bloomT??1.6;this.pass(this.dn,t);src=t}
+  for(let i=N-1;i>0;i--){this.up.uniforms.tC.value=this.bl[i].texture;this.up.uniforms.uE.value.set(.7/this.bl[i].width,.7/this.bl[i].height);this.pass(this.up,this.bl[i-1],false)}
+  this.fin.uniforms.tC.value=fin.texture;this.fin.uniforms.tB.value=this.bl[0].texture;this.pass(this.fin,out);r.setRenderTarget(null)}
 }
 export const PRESETS={
  daemm:{name:'Abendrot',el:5.5,az:318,sun:[1,.47,.22],si:9,fog:[.44,.33,.36],glow:[3.0,1.15,.42],fd:.00034,cover:.50,ex:2.25,wet:0},

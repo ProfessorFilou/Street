@@ -1,0 +1,10 @@
+// Aufzeichnung der letzten 100 Sekunden, 30 Bilder je Sekunde, mit Zwischenbildern beim Abspielen
+export const HZ=30,N=HZ*100,S=10,F=24;
+export class Tape{
+ constructor(){this.b=new Float64Array(N*S*F);this.x=new Float64Array(N*6);this.reset()}
+ reset(){this.n=0;this.t=0;this.ev=[]}
+ get t0(){return Math.max(0,this.n-N+2)/HZ}get t1(){return Math.max(0,this.n-1)/HZ}
+ rec(dt,A,ex){this.t+=dt;while(this.n/HZ<=this.t){const f=(this.n%N)*S*F;for(let i=0;i<S;i++){const a=A[i],o=f+i*F,b=this.b;if(!a){b[o]=0;continue}b[o]=1;b[o+1]=a.x;b[o+2]=a.y;b[o+3]=a.z;b[o+4]=a.q.x;b[o+5]=a.q.y;b[o+6]=a.q.z;b[o+7]=a.q.w;b[o+8]=a.pitch||0;b[o+9]=a.roll||0;b[o+10]=a.heave||0;for(let k=0;k<4;k++)b[o+11+k]=a.wy?a.wy[k]:0;b[o+15]=a.wa?a.wa[0]:a.wa0||0;b[o+16]=a.wa?a.wa[2]:a.wa0||0;b[o+17]=a.steer||0;b[o+18]=a.brk?1:0;b[o+19]=a.bl||0;b[o+20]=a.sl||0;b[o+21]=a.eng||0;b[o+22]=a.yaw||0;b[o+23]=a.off||0}this.x.set(ex,(this.n%N)*6);this.n++}const m=this.t0;while(this.ev.length&&this.ev[0].t<m-1)this.ev.shift()}
+ mark(slot,k,v){this.ev.push({t:this.t,slot,k,v})}
+ at(t,out){const i=Math.min(this.n-2,Math.max(0,Math.floor(t*HZ))),u=Math.min(1,Math.max(0,t*HZ-i)),b=this.b;for(let s=0;s<S;s++){const p=(i%N)*S*F+s*F,q=((i+1)%N)*S*F+s*F,o=out[s]||(out[s]={q:{},wy:[0,0,0,0],wa:[0,0,0,0]});o.on=b[p]>0;if(!o.on)continue;const c=b[q]>0&&Math.abs(b[q+1]-b[p+1])+Math.abs(b[q+3]-b[p+3])<14?u:0,L=k=>b[p+k]+(b[q+k]-b[p+k])*c;o.x=L(1);o.y=L(2);o.z=L(3);const sg=b[p+4]*b[q+4]+b[p+5]*b[q+5]+b[p+6]*b[q+6]+b[p+7]*b[q+7]<0?-1:1;let x=b[p+4]+(sg*b[q+4]-b[p+4])*c,y=b[p+5]+(sg*b[q+5]-b[p+5])*c,z=b[p+6]+(sg*b[q+6]-b[p+6])*c,w=b[p+7]+(sg*b[q+7]-b[p+7])*c;const l=Math.hypot(x,y,z,w)||1;o.q.x=x/l;o.q.y=y/l;o.q.z=z/l;o.q.w=w/l;o.pitch=L(8);o.roll=L(9);o.heave=L(10);for(let k=0;k<4;k++)o.wy[k]=L(11+k);o.wa[0]=o.wa[1]=L(15);o.wa[2]=o.wa[3]=L(16);o.steer=L(17);o.braking=b[p+18]>0;o.blink=b[p+19];o.sl=b[p+20];o.eng=b[p+21];let dy=b[q+22]-b[p+22];dy=Math.atan2(Math.sin(dy),Math.cos(dy));o.yaw=b[p+22]+dy*c;o.off=b[p+23];o.vx=(b[q+1]-b[p+1])*HZ*(c||u?1:0);o.vz=(b[q+3]-b[p+3])*HZ*(c||u?1:0)}const e=(i%N)*6;return this.x.subarray(e,e+6)}
+}

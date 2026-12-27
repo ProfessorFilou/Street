@@ -1,17 +1,19 @@
 # Street
 
-![Orangefarbenes Sportcoupé auf einer Bergstraße](vorschau.jpg)
+![Getunter orangefarbener Sportwagen in der Wüste](vorschau.jpg)
 
-Endlose Straße durch Berge, Wälder und an Seen vorbei. Drei Autos, fünf Wetter- und Lichtstimmungen, drei Jahreszeiten.
+Endlose Straße durch Alpen, Küste, Wüste und Stadt. Sechs Autos, Werkstatt, Rennen, Replay, fünf Wetter- und Lichtstimmungen, drei Jahreszeiten.
 
 - **Spielen:** https://professorfilou.de/Street/
 
 ## Was drin steckt
 
-- **Falke, Komet, Dachs:** eigene Fahrphysik mit Motorkennlinie, Gängen, Gewichtsverlagerung und Reifen, die bei jedem Tempo wegrutschen können
+- **Falke, Komet, Dachs, Blitz, Donner, Ronin:** eigene Fahrphysik mit Motorkennlinie, Gängen, Gewichtsverlagerung und Reifen, die bei jedem Tempo wegrutschen können
 - **Auto Drive:** fährt in der rechten Spur, bremst vor Kurven, folgt mit Abstand und überholt nur, wenn Gegenverkehr und Strecke es zulassen, umfährt Unfälle und findet von neben der Straße zurück
 - **Rennen:** 3 bis 20 km gegen bis zu sieben Autos mit derselben Fahrphysik, drei Stärken, Windschatten, Bestzeiten
-- **Unfallschaden:** Beulen, Kratzer, Glasrisse, defekte Lampen, Motor und Lenkung. Lässt sich ausschalten
+- **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Lässt sich ausschalten
+- **Werkstatt:** Lack, Folien, Felgen, Flügel, Breitbau, Unterbodenlicht, Innenraum, Kennzeichen, Motor, Reifen, Bremsen, Gewicht, Getriebe
+- **Replay:** die letzten 100 Sekunden mit Kinokamera und Zeitlupe, als Video speicherbar
 - **Straße:** schnell, sanft, normal oder kurvig. Verkehr mit Kombis, Transportern und Geländewagen
 
 ## Steuerung
@@ -28,6 +30,7 @@ Endlose Straße durch Berge, Wälder und an Seen vorbei. Drei Autos, fünf Wette
 | Maus ziehen, Mausrad | Umsehen, Zoom |
 | C / B / U | Kamera / Blick zurück / Anzeigen aus |
 | R | Reparieren, zurück auf die Straße |
+| T | Replay |
 | M / Esc | Musik / Pause |
 
 Gamepad und Touch gehen auch.
@@ -38,7 +41,7 @@ Gamepad und Touch gehen auch.
 
 ## Quellen
 
-- Komet: [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) von Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0, angepasst. Der Innenraum von Falke und Dachs stammt auch daraus.
-- Falke und Dachs: eigene Karosserien und Räder, ebenso Kombi und Transporter
+- Komet: [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) von Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0, angepasst. 
+- Alle anderen Autos und ihre Innenräume, Palmen, Kakteen und Häuser: eigene Entwürfe
 - Bäume, Rinde, Boden: [EZ-Tree](https://github.com/dgreenheck/ez-tree), MIT
 - 3D: [three.js](https://threejs.org), MIT. Schrift: Archivo, OFL

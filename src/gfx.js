@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 // ---------- gemeinsame Uniforms für alle Materialien ----------
-export const G={gSun:{value:new THREE.Vector3(0,1,0)},gGlow:{value:new THREE.Color()},gFog:{value:new THREE.Color()},gFogP:{value:new THREE.Vector4(.0011,.012,0,0)},gT:{value:0},gWet:{value:0},gField:{value:null},gSea:{value:new THREE.Vector2()},gNear:{value:new THREE.Vector3(0,0,0)}};
+export const G={gSun:{value:new THREE.Vector3(0,1,0)},gGlow:{value:new THREE.Color()},gFog:{value:new THREE.Color()},gFogP:{value:new THREE.Vector4(.0011,.012,0,0)},gT:{value:0},gWet:{value:0},gField:{value:null},gSea:{value:new THREE.Vector2()},gMap:{value:0},gNit:{value:0},gNear:{value:new THREE.Vector3(0,0,0)}};
 const C=THREE.ShaderChunk;
 C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogV;\n#endif';
 C.fog_vertex='#ifdef USE_FOG\nvFogV=mvPosition.xyz;\n#endif';

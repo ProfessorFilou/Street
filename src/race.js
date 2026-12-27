@@ -29,7 +29,7 @@ export const NAMES=['Mika','Jule','Toni','Lena','Kaan','Nele','Emil'];
 export class Race{
  // o: {start, km, n, lv, kinds:[...], geo:k=>räder, mu, tune, hurt}
  constructor(W,P,o){this.W=W;this.P=P;this.o=o;this.phase='grid';this.t=-4.2;this.s0=o.start;this.s1=o.start+Math.round(o.km*500);this.line=new Line(W.R,o.start-120,this.s1+500);this.all=[P];this.rv=[];const L=LEVEL[o.lv];
-  for(let i=0;i<o.n;i++){const q=new Player(W,o.geo(o.kinds[i]));q.setCar(o.kinds[i],o.geo(o.kinds[i]));q.setTune((o.tune||1)*L.pw);q.mu=o.mu;q.hurt=o.hurt;q.mode='komfort';this.all.push(q);this.rv.push({P:q,name:NAMES[i],ai:new Racer(W,q,this.line,this.all,L.sk*(1+(o.n>1?(i/(o.n-1)-.5):0)*.05)),I:{},fin:0,idx:i})}
+  for(let i=0;i<o.n;i++){const q=new Player(W,o.geo(o.kinds[i]));q.setCar(o.kinds[i],o.geo(o.kinds[i]),o.cfg);q.setTune((q.tune||1)*L.pw);q.mu=o.mu;q.hurt=o.hurt;q.mode='komfort';this.all.push(q);this.rv.push({P:q,name:NAMES[i],ai:new Racer(W,q,this.line,this.all,L.sk*(1+(o.n>1?(i/(o.n-1)-.5):0)*.05)),I:{},fin:0,idx:i})}
   this.me={P,name:'Du',me:true,fin:0};this.auto=new Racer(W,P,this.line,this.all,.955);this.grid();this.rank()}
  grid(){const n=this.rv.length;const put=(P,i)=>{P.reset(this.s0-4-i*4.5,i%2?1.75:-1.75);P.qi=0;P.step(1/120,{steer:0,thr:0,brk:1,hold:1})};this.rv.forEach((r,i)=>put(r.P,i));const k=[this.P.mode,this.P.auto,this.P.assist];put(this.P,n);[this.P.mode,this.P.auto,this.P.assist]=k}
  rank(){const A=[this.me,...this.rv];for(const a of A)a.s=a.P.c.s;A.sort((a,b)=>a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:b.s-a.s);this.order=A;this.pos=A.indexOf(this.me)+1;return A}

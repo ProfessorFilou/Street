@@ -9,7 +9,9 @@ Endlose Straße durch Berge, Wälder und an Seen vorbei. Drei Autos, fünf Wette
 ## Was drin steckt
 
 - **Falke, Komet, Dachs:** eigene Fahrphysik mit Motorkennlinie, Gängen, Gewichtsverlagerung und Reifen, die bei jedem Tempo wegrutschen können
-- **Auto Drive:** fährt in der rechten Spur, bremst vor Kurven, folgt mit Abstand und überholt nur, wenn Gegenverkehr und Strecke es zulassen
+- **Auto Drive:** fährt in der rechten Spur, bremst vor Kurven, folgt mit Abstand und überholt nur, wenn Gegenverkehr und Strecke es zulassen, umfährt Unfälle und findet von neben der Straße zurück
+- **Rennen:** 3 bis 20 km gegen bis zu sieben Autos mit derselben Fahrphysik, drei Stärken, Windschatten, Bestzeiten
+- **Unfallschaden:** Beulen, Kratzer, Glasrisse, defekte Lampen, Motor und Lenkung. Lässt sich ausschalten
 - **Straße:** schnell, sanft, normal oder kurvig. Verkehr mit Kombis, Transportern und Geländewagen
 
 ## Steuerung
@@ -25,7 +27,7 @@ Endlose Straße durch Berge, Wälder und an Seen vorbei. Drei Autos, fünf Wette
 | I und K, + und − | Tempo der Automatik, 20 bis 500 km/h |
 | Maus ziehen, Mausrad | Umsehen, Zoom |
 | C / B / U | Kamera / Blick zurück / Anzeigen aus |
-| R | Zurück auf die Straße |
+| R | Reparieren, zurück auf die Straße |
 | M / Esc | Musik / Pause |
 
 Gamepad und Touch gehen auch.

@@ -1,0 +1,26 @@
+name: Windows-Version
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: Copy-Item index.html windows/index.html
+      - run: npm install
+        working-directory: windows
+      - run: npm run build
+        working-directory: windows
+      - name: EXE als Release hochladen
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view windows || gh release create windows --title "Street für Windows" --notes "Street.exe herunterladen und starten. Keine Installation nötig."
+          gh release upload windows windows/dist/Street.exe --clobber

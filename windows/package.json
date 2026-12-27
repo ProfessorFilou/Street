@@ -1,0 +1,17 @@
+{
+  "name": "street",
+  "productName": "Street",
+  "version": "1.0.0",
+  "description": "Endlose Straße, drei Autos",
+  "author": "ProfessorFilou",
+  "main": "main.js",
+  "scripts": { "build": "electron-builder --win portable --publish never" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "^26.0.0" },
+  "build": {
+    "appId": "de.professorfilou.street",
+    "files": ["main.js", "index.html"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable" },
+    "portable": { "artifactName": "Street.exe" }
+  }
+}

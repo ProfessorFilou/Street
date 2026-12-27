@@ -4,7 +4,7 @@
 
 Endlose Straße durch Berge, Wälder und an Seen vorbei. Drei Autos, fünf Wetter- und Lichtstimmungen, drei Jahreszeiten.
 
-- **Spielen:** https://professorfilou.github.io/Street/
+- **Spielen:** https://professorfilou.de/Street/
 - **Für Windows:** `Street.exe` unter [Releases](https://github.com/ProfessorFilou/Street/releases), sobald GitHub Actions sie gebaut hat
 
 ## Steuerung

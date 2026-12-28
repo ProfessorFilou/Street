@@ -53,3 +53,14 @@ Gamepad und Touch gehen auch.
 - Alle Autos und ihre Innenräume, Palmen, Kakteen und Häuser: eigene Entwürfe
 - Bäume, Rinde, Boden: [EZ-Tree](https://github.com/dgreenheck/ez-tree), MIT
 - 3D: [three.js](https://threejs.org), MIT. Schrift: Archivo, OFL
+
+## Karriere
+
+- Vier Reviere (Alpen, Küste, Wüste, Stadt) mit je zwei Gegnern und einem Boss: Föhn, Marea, Staub, Neon. Dazu Null, der überall auftauchen kann.
+- Gegen Bosse geht es um das Auto. Wer verliert, gibt seins ab, das letzte Auto bleibt aber immer.
+- Risiko-Kombo: schnell, quer, knapp vorbei. Das Geld zählt erst nach einem ruhigen Moment, ein Unfall löscht es.
+- Taxi mit vier Fahrgästen, Blitzer mit echtem Foto, ab drei offenen Fotos kommt die Polizei.
+- In der Stadt: Autohaus, Werkstatt, Bußgeldstelle, Imbiss, Lackiererei. Eigene Garage in drei Ausbaustufen.
+- Der Spielstand liegt nur im Browser (localStorage), es gibt keinen Server.
+
+Code: `src/karriere.js` (Ablauf), `src/leute.js` und `src/leutedaten.js` (Figuren), `src/heim.js` (Garagen).

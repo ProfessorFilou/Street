@@ -1,0 +1,20 @@
+// Aussehen der Figuren
+export const LEUTE={
+ foehn:{nm:'FÖHN',nr:'1',anzug:'#dfe5ea',zweit:'#9fb4c6',hose:'#c9d2da',streif:'#4aa3d8',kragen:'#4aa3d8',schuh:'#20242a',hand:'#2a3038',pose:'arme',gr:1.04,helm:{c:'#f1f3f4',a:'#6db7de',b:'#c7dce8',m:'eis',matt:1,v:'#3c86b8'}},
+ marea:{nm:'MAREA',nr:'88',anzug:'#0b5f6b',zweit:'#12a5a8',hose:'#0a2f3a',streif:'#ff7a5c',kragen:'#ff7a5c',schuh:'#e8e4da',hand:'#ff7a5c',pose:'huefte',breit:.88,gr:.97,glanz:1,helm:{c:'#19c4c0',a:'#ff7a5c',b:'#f4f1e6',m:'welle',v:'#b0532f',fluegel:1}},
+ staub:{nm:'STAUB',nr:'4',anzug:'#9a7a4e',zweit:'#7a5f3c',hose:'#5d4c36',weste:'#3e3323',schuh:'#3a2a1a',hand:'#2b2118',schal:'#a8452a',pose:'arme',breit:1.1,gr:1.05,helm:{c:'#b39a68',a:'#6a2f1a',b:'#e8dcc0',m:'kratzer',matt:1,schirm:1,v:'#57401c'}},
+ neon:{nm:'NEON',nr:'404',anzug:'#101018',zweit:'#1a1a28',hose:'#0c0c12',streif:'#ff2d9a',kragen:'#19e0ff',schuh:'#e9e9f2',hand:'#101018',pose:'huefte',breit:.88,glanz:1,led:'#ff2d9a',helm:{c:'#0b0b12',a:'#ff2d9a',b:'#19e0ff',m:'neon',v:'#12051a',leucht:'#ff2d9a'}},
+ null:{nm:'',nr:'0',anzug:'#0b0b0d',zweit:'#0b0b0d',schuh:'#050506',hand:'#0b0b0d',pose:'haengen',gr:1.07,starr:1,helm:{c:'#060607',v:'#020203'}},
+ greta:{nm:'GRETA',nr:'27',anzug:'#b3261e',zweit:'#f2efe8',hose:'#23262c',streif:'#f2efe8',pose:'arme',breit:.88,gr:.95,helm:{c:'#f2efe8',a:'#b3261e',b:'#23262c',m:'streifen',nr:'27',v:'#22262c'}},
+ rocco:{nm:'ROCCO',nr:'13',anzug:'#1d6b3a',zweit:'#1d6b3a',hose:'#1d6b3a',streif:'#f3c623',kragen:'#f3c623',pose:'huefte',breit:1.1,helm:{c:'#f3c623',a:'#1d6b3a',b:'#101010',m:'flammen',v:'#15301f'}},
+ brise:{nm:'BRISE',nr:'5',anzug:'#e9eef2',zweit:'#f7a8b8',hose:'#e9eef2',streif:'#f7a8b8',pose:'huefte',breit:.88,gr:.95,helm:{c:'#f7a8b8',a:'#ffffff',b:'#7fd0ee',m:'punkte',v:'#4a7f9a'}},
+ krause:{nm:'KRAUSE',nr:'70',anzug:'#16294f',zweit:'#16294f',hose:'#dcd8cc',kragen:'#e2c15a',bauch:1,pose:'arme',breit:1.1,helm:{c:'#16294f',a:'#e2c15a',b:'#ffffff',m:'stern',v:'#0c1220'}},
+ kaktus:{nm:'KAKTUS',nr:'33',anzug:'#3c7d44',zweit:'#e8742a',hose:'#3a2f28',schal:'#d9302a',pose:'arme',breit:.88,gr:.96,helm:{c:'#e8742a',a:'#3c7d44',b:'#fff1d0',m:'karo',schirm:1,v:'#3b2410'}},
+ olli:{nm:'OLLI',nr:'1',anzug:'#c9a24a',zweit:'#1a1712',hose:'#1a1712',glanz:1,pose:'huefte',breit:1.1,helm:{c:'#d2a93f',a:'#1a1712',b:'#fff3c9',m:'streifen',nr:'1',v:'#6b4d10',fluegel:1}},
+ anton:{nm:'ANTON',nr:'18',anzug:'#262a33',zweit:'#d8442c',hose:'#262a33',streif:'#27c26a',pose:'arme',helm:{c:'#262a33',a:'#d8442c',b:'#f1b71c',m:'punkte',v:'#143a22'}},
+ mitter:{nm:'M. M.',nr:'12',anzug:'#2a1a52',zweit:'#6a3fd0',hose:'#160f2c',streif:'#d9c7ff',pose:'huefte',breit:.88,gr:.97,glanz:1,helm:{c:'#3a2380',a:'#e9ddff',b:'#b79cff',m:'stern',v:'#8c6be0',fluegel:1}},
+ oma:{anzug:'#7d5a86',zweit:'#8f6b98',hose:'#d8a987',rock:'#5a6a86',schal:'#e6d7b8',schuh:'#4a2f26',hand:'#e0b194',haut:'#e0b194',haar:'#dcdad6',fr:'dutt',brille:'rund',pose:'winkt',breit:1,gr:.90,tasche:'#6b2f2a'},
+ klein:{kl:'anzug',anzug:'#2c3442',zweit:'#2c3442',hose:'#262d3a',kragen:'#f2f2f0',schuh:'#1a1210',hand:'#cf9c78',haut:'#cf9c78',haar:'#2a211b',fr:'kurz',pose:'winkt',gr:1.02,tasche:'#3a2416'},
+ vince:{anzug:'#1b1a1c',zweit:'#1b1a1c',hose:'#2a2c33',mantel:1,kragen:'#7a1f2a',hand:'#101010',haut:'#c78f6c',haar:'#15110e',fr:'kurz',bart:1,hut:'#1b1a1c',brille:'sonne',pose:'tasche',tasche:'#14100d',gr:1.05},
+ mila:{anzug:'#ff5a8a',zweit:'#ff5a8a',hose:'#3a4a78',schuh:'#f4f4f4',hand:'#a86c4a',haut:'#a86c4a',haar:'#1f1410',fr:'lang',pose:'winkt',breit:.88,gr:.94,hut:'#fcd34d'},
+ wirt:{anzug:'#e9e4d6',zweit:'#c9402f',hose:'#2a2f38',weste:'#c9402f',hand:'#d9a27c',haut:'#d9a27c',haar:'#6b4a2e',fr:'kurz',bart:1,bauch:1,pose:'arme',breit:1.1}};

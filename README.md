@@ -69,6 +69,10 @@ Code: `src/karriere.js` (Ablauf), `src/leute.js` und `src/leutedaten.js` (Figure
 ## Grafik nach Tabwechsel
 Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet Himmel, Umgebungslicht und ferne Bäume danach selbst neu und prüft, ob beides wirklich da ist. Die Bilder des Ladebildschirms liegen in `assets/lade` und stammen aus dem Spielauto.
 
+## Lenkrad und Sprungplanung
+- **Lenkrad:** am Handy und Tablet unter Einstellungen > Lenken wählbar. Der Finger dreht es um die Mitte, losgelassen läuft es zurück, bei Auto Drive dreht es mit.
+- **Flucht:** Auto Drive rechnet vor jeder Rampe Tempo, Winkel und Landung durch und holt Reparaturen umso dringender, je größer der Schaden ist.
+
 ## Lizenz
 © 2026 ProfessorFilou. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigene Lizenz.
 

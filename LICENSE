@@ -1,0 +1,46 @@
+Street
+© 2026 ProfessorFilou. Alle Rechte vorbehalten.
+
+Erlaubt ist, Street auf der Originalseite https://professorfilou.de/Street/ kostenlos
+zu spielen sowie Videos, Streams und Screenshots davon zu machen und zu veröffentlichen.
+
+Ohne vorherige Erlaubnis von ProfessorFilou ist es nicht gestattet, das Spiel, den
+Quellcode oder Teile davon zu kopieren, zu verändern, an anderer Stelle zu
+veröffentlichen, in andere Seiten einzubetten oder zu verkaufen. Rechte aus dem Gesetz
+und aus den Nutzungsbedingungen von GitHub (Ansehen und Forken auf GitHub) bleiben
+davon unberührt.
+
+Fremde Bestandteile sind davon ausgenommen und behalten ihre eigene Lizenz:
+
+- three.js, Copyright three.js authors, MIT License, https://threejs.org
+- EZ-Tree (Bäume, Rinde, Boden), Daniel Greenheck, MIT License, https://github.com/dgreenheck/ez-tree
+- Schrift Archivo, SIL Open Font License 1.1
+- Räder aus "Car Concept", Eric Chadwick, Darmstadt Graphics Group GmbH, 2024,
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, angepasst.
+  Quelle: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+
+------------------------------------------------------------------------------
+English: © 2026 ProfessorFilou. All rights reserved. You may play Street for free on
+the original site and publish videos, streams and screenshots of it. Copying, modifying,
+re-publishing, embedding or selling the game, its source code or parts of it requires
+prior permission. Statutory rights and the rights granted by GitHub's Terms of Service
+remain unaffected. Third-party components listed above keep their own licences.
+
+------------------------------------------------------------------------------
+MIT License (three.js, EZ-Tree)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

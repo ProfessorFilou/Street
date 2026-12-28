@@ -68,3 +68,8 @@ Code: `src/karriere.js` (Ablauf), `src/leute.js` und `src/leutedaten.js` (Figure
 
 ## Grafik nach Tabwechsel
 Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet Himmel, Umgebungslicht und ferne Bäume danach selbst neu und prüft, ob beides wirklich da ist. Die Bilder des Ladebildschirms liegen in `assets/lade` und stammen aus dem Spielauto.
+
+## Lizenz
+© 2026 ProfessorFilou. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigene Lizenz.
+
+Auf fremden Seiten zeigt das Spiel einen Hinweis mit Link zum Original (`src/schutz.js`). Eine Partnerseite erlauben: `node werkzeug/adresse.mjs beispiel.de`, die Zahl in die Liste `OK` eintragen und neu bauen.

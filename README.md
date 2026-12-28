@@ -15,7 +15,6 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 - **Dörfer und Stadt:** Fachwerk, Chalets, Küstenorte, Westernstädte und Häuserzeilen mit Fenstern, Läden, Balkonen, Kirchen, Laternen und geparkten Autos
 - **Kuppen:** In den Bergen und in der Wüste hebt das Auto ab etwa 100 km/h ab
 - **Rennen:** 3 bis 20 km gegen bis zu sieben Autos mit derselben Fahrphysik, drei Stärken, Windschatten, Bestzeiten
-- **Lenkung:** Der Einschlag bestimmt direkt, wie eng die Kurve wird, bei jedem Tempo. Am Handy liegt der Schieber dort, wo der Daumen aufsetzt. Eigener Reiter in den Einstellungen mit Empfindlichkeit, Lenkhilfe und Zurücklenken
 - **Orte zum Umfahren:** Laternen kippen um, Parkbänke fliegen weg, dazu gibt es kleine Schäden am Auto
 - **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Drei Stufen: aus, normal, realistisch
 - **Werkstatt:** Lack, Folien, Felgen, Flügel, Breitbau, Unterbodenlicht, Innenraum, Kennzeichen, Motor, Reifen, Bremsen, Gewicht, Getriebe

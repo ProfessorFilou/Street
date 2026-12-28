@@ -38,7 +38,7 @@ async function boot(){
  const wq={treeMax:window.NW_FAST?40:150,slots:touch?90:Math.ceil(1.12*Math.PI*(1500/128+1)**2)};for(const k of['treeR','trees','lod','view','grass','grassR'])Object.defineProperty(wq,k,{get:()=>Q[k]});
  W=new World(scene,A,wq,set.seed,set.curvy,set.map);P=new Player(W,car.wheels);P.setCar(set.car,car.wheels,cfgOf(set.car));pil=new Pilot(W,P,cars);flow=new Flow(P,cars);
  const cols=[2,3,1,0,6,2,3,4],TK=['kombi','transporter','kombi','gelaende','kombi','coupe','transporter','kombi'];for(let i=0;i<8;i++){const a=new Traffic(W);a.model=new CarModel(lo,cols[i],true,mkPl(['SEE KA 214','TAL MR 88','NRD F 1907','WAL D 45','BRG LE 360','SEE JQ 77','TAL HB 512','NRD K 23'][i]),TK[i]);a.truck=TK[i]=='transporter';a.model.root.visible=false;scene.add(a.model.root);cars.push(a)}
- pol=new Police(kit,scene,W);park=new Park(scene,W);parks=new Parked(kit,scene,W,touch?5:9);
+ pol=new Police(kit,scene,W);park=new Park(scene,W);parks=new Parked(kit,scene,W,touch?5:8);W.hind=()=>{const o=[];if(K?.on)for(const e of K.E){for(const q of e.o)if(q.userData.sd)o.push({s:q.userData.sd[0],d:q.userData.sd[1],r:3});if(e.c)o.push({s:e.s+1,d:5.5,r:5})}return o};
  sun=new SunLight(0xffffff,1);sun.castShadow=true;scene.add(sun);
  spot=new THREE.SpotLight(0xe8f0ff,0,170,.58,.9,1.15);spot.position.set(0,1.25,-2.3);spot.target.position.set(0,-.6,-26);car.root.add(spot,spot.target);
  fx=new FX(scene,{rain:touch?2500:9000});deb=new Debris(scene,W);post=new Post(r);sky=new Sky(r);

@@ -15,6 +15,7 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 - **Dörfer und Stadt:** Fachwerk, Chalets, Küstenorte, Westernstädte und Häuserzeilen mit Fenstern, Läden, Balkonen, Kirchen, Laternen und geparkten Autos
 - **Kuppen:** In den Bergen und in der Wüste hebt das Auto ab etwa 100 km/h ab
 - **Rennen:** 3 bis 20 km gegen bis zu sieben Autos mit derselben Fahrphysik, drei Stärken, Windschatten, Bestzeiten
+- **Orte zum Umfahren:** Laternen kippen um, Parkbänke fliegen weg, dazu gibt es kleine Schäden am Auto
 - **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Drei Stufen: aus, normal, realistisch
 - **Werkstatt:** Lack, Folien, Felgen, Flügel, Breitbau, Unterbodenlicht, Innenraum, Kennzeichen, Motor, Reifen, Bremsen, Gewicht, Getriebe
 - **Replay:** die letzten 100 Sekunden mit Kinokamera und Zeitlupe, als Video speicherbar
@@ -29,7 +30,7 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 | WASD oder Pfeile | Fahren |
 | Leertaste | Handbremse, zum Rutschen |
 | Shift | Nitro |
-| In der Luft | Lenken: Fassrolle. Bremse: Rückwärtssalto. Gas neu drücken: Vorwärtssalto. Leertaste und lenken: Drehung |
+| In der Luft | W oder S tippen: Salto. A oder D: Rolle. Mit Leertaste: Drehung. Ein Tipp ist eine ganze Umdrehung, halten dreht weiter. Am Handy eigene Knöpfe oder wischen |
 | V | Maus oder Tastatur lenkt |
 | 1 oder F | Auto Drive |
 | 2 / 3 | Auto Steer / Auto Gas |

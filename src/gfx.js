@@ -93,14 +93,14 @@ void main(){vec4 c0=texture2D(tC,vUv);vec3 P=vp(vUv);vec3 W=(uVI*vec4(P,1.)).xyz
  if(uAO>0.){vec2 e=1./uR;float a=0.,w=0.;for(int x=-2;x<=1;x++)for(int y=-2;y<=1;y++){vec2 u=vUv+(vec2(x,y)+.5)*e*2.;float k=exp(-abs(vp(u).z-P.z)*2.5/(1.+.03*-P.z))+1e-3;a+=texture2D(tAO,u).r*k;w+=k;}a/=w;col*=mix(1.,a,uAO*smoothstep(150.,60.,-P.z));}
  if(uMB>0.&&!inCar(W)){vec4 q=uPrev*vec4(W,1.);vec2 v=(vUv-(q.xy/q.w*.5+.5))*uMB;float l=length(v);v*=min(1.,.045/max(l,1e-5));if(l*uR.x>1.5){float j=ign(gl_FragCoord.xy)-.5;vec3 s=col;float w=1.;for(int i=0;i<uN;i++){vec2 u=vUv+v*((float(i)+.5+j)/float(uN)-.5);if(inCar(wp(u)))continue;s+=texture2D(tC,u).rgb;w+=1.;}col=s/w;}}
  gl_FragColor=vec4(max(col,0.),1.);}`;
-const DN=`varying vec2 vUv;uniform sampler2D tC;uniform vec2 uE;uniform float uT;void main(){vec3 s=texture2D(tC,vUv).rgb*4.;s+=texture2D(tC,vUv+uE).rgb+texture2D(tC,vUv-uE).rgb+texture2D(tC,vUv+vec2(uE.x,-uE.y)).rgb+texture2D(tC,vUv+vec2(-uE.x,uE.y)).rgb;s/=8.;if(uT>0.){s=min(s,vec3(40.));float l=max(s.r,max(s.g,s.b));s*=max(l-uT,0.)/max(l,1e-4);s/=1.+max(l,0.)*.04;}gl_FragColor=vec4(s,1.);}`;
+const DN=`varying vec2 vUv;uniform sampler2D tC;uniform vec2 uE;uniform float uT;vec3 ok(vec3 c){return any(isnan(c))||any(isinf(c))?vec3(0.):clamp(c,0.,6e4);}void main(){vec3 s=ok(texture2D(tC,vUv).rgb)*4.;s+=ok(texture2D(tC,vUv+uE).rgb)+ok(texture2D(tC,vUv-uE).rgb)+ok(texture2D(tC,vUv+vec2(uE.x,-uE.y)).rgb)+ok(texture2D(tC,vUv+vec2(-uE.x,uE.y)).rgb);s/=8.;if(uT>0.){s=min(s,vec3(40.));float l=max(s.r,max(s.g,s.b));s*=max(l-uT,0.)/max(l,1e-4);s/=1.+max(l,0.)*.04;}gl_FragColor=vec4(s,1.);}`;
 const UP=`varying vec2 vUv;uniform sampler2D tC;uniform vec2 uE;void main(){vec3 s=(texture2D(tC,vUv+vec2(uE.x,0)*2.).rgb+texture2D(tC,vUv-vec2(uE.x,0)*2.).rgb+texture2D(tC,vUv+vec2(0,uE.y)*2.).rgb+texture2D(tC,vUv-vec2(0,uE.y)*2.).rgb)+2.*(texture2D(tC,vUv+uE).rgb+texture2D(tC,vUv-uE).rgb+texture2D(tC,vUv+vec2(uE.x,-uE.y)).rgb+texture2D(tC,vUv+vec2(-uE.x,uE.y)).rgb);gl_FragColor=vec4(s/12.,1.);}`;
 const FIN=`varying vec2 vUv;uniform sampler2D tC,tB;uniform float uEx,uBl,gT,uRain,uFade;uniform vec2 uR;${NOISE}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 void main(){vec2 u=vUv,c=u-.5;vec2 of=vec2(0);
  if(uRain>0.){for(int k=0;k<2;k++){float sc=k==0?9.:17.;vec2 g=vec2(u.x*uR.x/uR.y,u.y)*sc;vec2 id=floor(g);float r=h21(id+float(k)*51.);if(r>.72){float ph=fract(gT*(.12+.2*r)+r*17.);vec2 o=vec2(h21(id+3.),h21(id+9.))*.5+.25;vec2 q=fract(g)-o;float s=(.10+.10*r)*(1.-ph*.6);float m=smoothstep(s,s*.35,length(q*vec2(1.,.8)));of+=-q*m*.045*uRain*(1.-ph)*smoothstep(.12,.45,length(c));}}}
  u+=of;float ca=dot(c,c)*.0022;vec3 x=vec3(texture2D(tC,u+c*ca).r,texture2D(tC,u).g,texture2D(tC,u-c*ca).b);
- x+=texture2D(tB,u).rgb*uBl;x*=uEx;x*=mix(1.,.70,smoothstep(.18,.62,dot(c,c)*1.35));x=aces(x*1.0);
+ if(any(isnan(x))||any(isinf(x)))x=vec3(0.);{vec3 bb=texture2D(tB,u).rgb;if(!(any(isnan(bb))||any(isinf(bb))))x+=bb*uBl;}x*=uEx;x*=mix(1.,.70,smoothstep(.18,.62,dot(c,c)*1.35));x=aces(x*1.0);
  x=mix(12.92*x,1.055*pow(max(x,1e-5),vec3(1./2.4))-.055,step(.0031308,x));
  x+=(h21(gl_FragCoord.xy+fract(gT)*91.)-.5)*.018;gl_FragColor=vec4(x*uFade,1.);}`;
 export class Post{
@@ -126,5 +126,5 @@ export const PRESETS={
  gold:{name:'Morgen',el:17,az:62,sun:[1,.70,.43],si:10.5,fog:[.52,.47,.46],glow:[2.4,1.35,.65],fd:.00030,cover:.44,ex:1.4,wet:0},
  tag:{name:'Mittag',el:46,az:120,sun:[1,.93,.84],si:9,fog:[.50,.64,.84],glow:[.5,.45,.35],fd:.00020,cover:.50,ex:.80,wet:0},
  regen:{name:'Regen',el:38,az:120,sun:[.8,.9,1],si:.55,fog:[.33,.365,.405],glow:[0,0,0],fd:.0013,cover:1.05,gray:1,ex:1.6,wet:1,dark:.9},
- nacht:{name:'Nacht',el:30,az:325,sun:[.55,.72,1],si:.85,fog:[.014,.021,.038],glow:[.02,.025,.035],fd:.00030,cover:.40,night:1,ex:2.2,wet:0}};
+ nacht:{name:'Nacht',el:30,az:325,sun:[.55,.72,1],si:1.9,fog:[.026,.038,.066],glow:[.03,.04,.06],fd:.00030,cover:.40,night:1,ex:2.2,wet:0}};
 for(const p of Object.values(PRESETS)){const e=p.el*Math.PI/180,a=p.az*Math.PI/180;p.dir=new THREE.Vector3(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*-Math.cos(a))}

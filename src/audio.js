@@ -8,7 +8,9 @@ function loop(sr,rpm,load,seed,cyl=8){let s=seed;const rnd=()=>(s=Math.imul(s^s>
  let m=0;for(let i=0;i<n;i++){y[i]=Math.tanh((y[i]+x[i]*.25)*(load?1.5:.9));m+=y[i]*y[i]}m=Math.sqrt(m/n);for(let i=0;i<n;i++)y[i]*=.24/m;return y}
 export class Sound{
  constructor(){this.on=true}
- start(){if(this.c){this.c.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.c=new C(),sr=c.sampleRate;this.out=c.createGain();this.out.gain.value=0;const cp=c.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;this.out.connect(cp).connect(c.destination);
+ // Browser geben Ton nur nach einer Berührung frei, iPad und iPhone nehmen ihn nach Tabwechsel oder Anruf wieder weg. Darum bei jeder Berührung prüfen
+ weck(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}if(!this.c)this.start();else if(this.c.state!='running'){const q=this.c.resume();q?.catch?.(()=>{})}}
+ start(){if(this.c){if(this.c.state!='running')this.c.resume()?.catch?.(()=>{});return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.c=new C(),sr=c.sampleRate;this.out=c.createGain();this.out.gain.value=0;const cp=c.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;this.out.connect(cp).connect(c.destination);
   const buf=a=>{const b=c.createBuffer(1,a.length,sr);b.copyToChannel(a,0);return b},src=(b,to)=>{const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(to);s.start();return{s,g}};
   this.eq=c.createBiquadFilter();this.eq.type='lowpass';this.eq.frequency.value=9000;this.eg=c.createGain();this.eq.connect(this.eg).connect(this.out);
   this.buf=buf;this.src=src;const B=RP.map((r,i)=>i==3||i==4?[buf(loop(sr,r,1,77+i))]:null);this.L=[];this.car(this.k||{cyl:8,pitch:1});
@@ -18,7 +20,7 @@ export class Sound{
  siren(g,pan,h){if(!this.c)return;const n=this.c.currentTime,S=this.sr;S.o.frequency.setValueAtTime(n%1.5<.75?440:587,n);this.set(S.g.gain,this.on?g*.5:0,.08);this.set(S.p.pan,pan,.1);this.set(this.hs.g.gain,h*.16,.3);this.set(this.hl.gain,h*.14,.3)}
  nitro(v){if(this.c)this.set(this.ns.g.gain,v?.34:0,.06)}
  car(k){this.k=k;if(!this.c)return;for(const l of this.L)for(const q of l){q.g.gain.value=0;q.s.stop()}const sr=this.c.sampleRate;this.L=RP.map((r,i)=>[1,0].map(o=>this.src(this.buf(loop(sr,r,o,77+i+(1-o)*100,k.cyl)),this.eq)))}
- set(p,v,t=.03){p.setTargetAtTime(v,this.c.currentTime,t)}
+ set(p,v,t=.03){if(!Number.isFinite(v))return;p.setTargetAtTime(v,this.c.currentTime,t)}
  tap(){if(!this.c)return null;const d=this.c.createMediaStreamDestination();this.out.connect(d);return d.stream}
  beep(f,d){if(!this.c||!this.on)return;const c=this.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start();o.stop(t+d+.05)}
  shot(f,d,g,type='lowpass'){if(!this.c||!this.on)return;const c=this.c,s=c.createBufferSource(),b=c.createBiquadFilter(),k=c.createGain();s.buffer=this.nb;b.type=type;b.frequency.value=f;k.gain.setValueAtTime(g,c.currentTime);k.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);s.connect(b).connect(k).connect(this.out);s.start(0,Math.random());s.stop(c.currentTime+d)}

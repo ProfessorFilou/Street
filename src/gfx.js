@@ -20,7 +20,7 @@ C.lights_fragment_begin=C.lights_fragment_begin.replace(/(getSunLightInfo[\s\S]*
 export function patch(m,key,fn){m.onBeforeCompile=s=>{Object.assign(s.uniforms,G);fn&&fn(s)};m.customProgramCacheKey=()=>key;return m}
 THREE.Material.prototype.onBeforeCompile=function(s){if(s.uniforms)Object.assign(s.uniforms,G)};
 // Auf schwachen Geräten halb so viele Rauschstufen in allen Materialien
-export const LQ=(()=>{try{const q=JSON.parse(localStorage.getItem('street.set')||'{}');return q.q?q.q=='spar'||q.qv!=2&&/Android/i.test(navigator.userAgent):/Android/i.test(navigator.userAgent)}catch(e){return false}})(),OC=LQ?2:4,ON=LQ?'.75':'.9375';
+export const LQ=(()=>{try{const q=JSON.parse(localStorage.getItem('street.set')||'{}');return q.q?q.q=='spar'||!(q.qv>=2)&&/Android/i.test(navigator.userAgent):/Android/i.test(navigator.userAgent)}catch(e){return false}})(),OC=LQ?2:4,ON=LQ?'.75':'.9375';
 export const NOISE=`
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}

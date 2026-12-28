@@ -18,7 +18,7 @@ export class Road{
   while(this.xs.length<this.x.length-W){const i=this.xs.length,a=Math.max(0,i-W),b=i+W;this.xs.push((this.sx[b]-this.sx[a])/(b-a));this.ys.push((this.sy[b]-this.sy[a])/(b-a))}}
  ensureZ(z){while(this.z[this.xs.length-1]>z)this.ensureN(this.x.length+400)}
  // Ort n: Mitte, halbe Länge (Index). Alle rund 4 km ein Dorf, auf Alpen, Küste und Wüste
- town(n){if(n<0||this.map>2)return null;return this.tc[n]||(this.tc[n]={n,c:1010+n*2050+Math.floor(hash(n*5+1,77)*(n?700:1)),h:92+Math.floor(hash(n*3,78)*34)})}
+ town(n){if(n<0||this.map>2)return null;if(this.tc[n])return this.tc[n];const ty=(Math.floor(hash(5,79)*6)+n*(hash(6,79)<.5?1:5))%6,h=[104,66,98,40,112,58][ty]+Math.floor(hash(n*3,78)*22);return this.tc[n]={n,ty,c:1010+n*2050+Math.floor(hash(n*5+1,77)*700),h}}
  tw(i){if(this.map>2)return 0;const n=Math.floor((i-800)/2050),t=this.town(n);if(!t)return 0;const e=t.h-Math.abs(i-t.c);return e<=-30?0:e>=0?1:ss(-30,0,e)}
  near(i){if(this.map>2)return null;const t=this.town(Math.floor((i-700)/2050));return t&&Math.abs(i-t.c)<t.h+60?t:null}
  bank(i){return clamp(this.k[i]*2.2,-.05,.05)}

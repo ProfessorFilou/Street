@@ -10,7 +10,7 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 
 - **Falke, Komet, Dachs, Blitz, Donner, Ronin:** eigene Fahrphysik mit Motorkennlinie, Gängen, Gewichtsverlagerung und Reifen, die bei jedem Tempo wegrutschen können
 - **Auto Drive:** fährt in der rechten Spur, bremst vor Kurven, folgt mit Abstand und überholt nur, wenn Gegenverkehr und Strecke es zulassen, umfährt Unfälle und findet von neben der Straße zurück
-- **Verfolgungsjagd:** Flucht bis zur Grenze, mit jedem Level weiter. Streifen lassen sich rammen und überschlagen sich in Zeitlupe, Sperren mit Rampe, Nagelbänder, Hubschrauber, Radar, unterwegs Nitro, Reparatur und Elektroschock
+- **Verfolgungsjagd:** Auto Drive hat ein eigenes Flucht-Gehirn, das Verkehr, Streifen, Sperren und Rampen vorausplant. Flucht bis zur Grenze, mit jedem Level weiter. Streifen lassen sich rammen und überschlagen sich in Zeitlupe, Sperren mit Rampe, Nagelbänder, Hubschrauber, Radar, unterwegs Nitro, Reparatur und Elektroschock
 - **Sprungpark:** Schanzen mit Turbo-Streifen und passender Landung, Busse, Halfpipes, Feuerringe, Kistenstapel, ein Sprung nach dem anderen bis 180 m weit. Salti, Fassrollen und Drehungen mit einem Tipp
 - **Dörfer und Stadt:** Fachwerk, Chalets, Küstenorte, Westernstädte und Häuserzeilen mit Fenstern, Läden, Balkonen, Kirchen, Laternen und geparkten Autos
 - **Kuppen:** In den Bergen und in der Wüste hebt das Auto ab etwa 100 km/h ab
@@ -18,7 +18,8 @@ Endlose Straße durch Alpen, Küste, Wüste, Dörfer und Stadt. Freie Fahrt, Ren
 - **Unfallschaden:** Verformtes Blech, Kratzer, Glas, abfallende Teile und Räder, Funken, Feuer, Motor und Lenkung. Drei Stufen: aus, normal, realistisch
 - **Werkstatt:** Lack, Folien, Felgen, Flügel, Breitbau, Unterbodenlicht, Innenraum, Kennzeichen, Motor, Reifen, Bremsen, Gewicht, Getriebe
 - **Replay:** die letzten 100 Sekunden mit Kinokamera und Zeitlupe, als Video speicherbar
-- **Grafik:** Ultra bis Sparsam. Schwache Geräte starten sparsam, die Auflösung passt sich an
+- **Dörfer:** sechs Arten je Karte, von der Fachwerkstadt mit Stadttor bis zum Bauernweiler. Jeder Besuch beginnt auf einer neuen Strecke
+- **Grafik:** Ultra bis Sparsam. iPad und iPhone starten auf Mittel, Android sparsam, die Auflösung passt sich an
 - **Straße:** schnell, sanft, normal oder kurvig. Verkehr mit Kombis, Transportern und Geländewagen
 
 ## Steuerung

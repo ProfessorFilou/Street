@@ -1,0 +1,24 @@
+// Rendert die Bilder für den Ladebildschirm aus dem echten Spielauto. node lade.mjs WxH prefix camx,y,z tx,ty,tz fov
+import {chromium} from 'playwright';import fs from 'fs';
+const [sz,pre,cp,tp,fov,car]=process.argv.slice(2);const[w,h]=sz.split('x').map(Number);
+let H=fs.readFileSync('dist/index.html','utf8');
+await (await import('esbuild')).build({stdin:{contents:fs.readFileSync('src/main.js','utf8').replace('window.FW={',()=>`window.LADE=function(o){
+ const s=new THREE.Scene();s.background=new THREE.Color(0,0,0);const m=garage(o.car);m.root.position.set(0,0,0);m.root.quaternion.identity();m.root.updateMatrixWorld(true);
+ const mats=[];m.root.traverse(q=>{if(q.isMesh)for(const x of [].concat(q.material))if(!mats.includes(x))mats.push(x)});const env0=mats.map(x=>x.envMap);mats.forEach(x=>x.envMap=null);
+ const e=new THREE.Scene();e.background=new THREE.Color(0,0,0);const bx=(x,y,z,a,b,c,i,col=0xffffff)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(i)}));q.position.set(x,y,z);e.add(q)};
+ for(const b of o.L)bx(...b);const pm=new THREE.PMREMGenerator(r);const E=pm.fromScene(e,.006,.1,60);s.environment=E.texture;s.environmentIntensity=o.ei||1;
+ if(o.dl){const l=new THREE.DirectionalLight(0xffffff,o.dl);l.position.set(...(o.dp||[-2,6,-3]));s.add(l)}
+ m.head.emissiveIntensity=o.head;s.add(m.root);const mir=m.root.clone(true);const g=new THREE.Group();g.scale.y=-1;g.add(mir);s.add(g);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShaderMaterial({transparent:true,depthWrite:true,uniforms:{uH:{value:o.head>1?1:0},uC:{value:new THREE.Vector3(...o.cp)}},vertexShader:'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',fragmentShader:'varying vec3 vW;uniform float uH;uniform vec3 uC;void main(){vec3 v=normalize(uC-vW);float f=pow(1.-v.y,3.);float a=mix(.93,.70,f);vec2 q=vec2(max(abs(vW.x)-.55,0.),max(-vW.z-2.2,0.));float dz=max(-vW.z-2.1,0.),sp=.75+dz*.55,lx=min(abs(vW.x-.68)/sp,abs(vW.x+.68)/sp);float c=uH*smoothstep(0.,1.3,dz)*exp(-lx*lx*2.2)*exp(-dz*.42)*1.5;gl_FragColor=vec4(vec3(.004,.0045,.006)+c*vec3(1.,.93,.82)*.11,a+c*.1);}'}));fl.rotation.x=-Math.PI/2;fl.position.y=.001;fl.renderOrder=5;s.add(fl);
+ const c=new THREE.PerspectiveCamera(o.fov,o.w/o.h,.1,60);c.position.set(...o.cp);c.lookAt(...o.tp);c.updateMatrixWorld();
+ Object.assign(post.opt,{ao:false,mb:false,ssr:false,samples:4});post.fin.uniforms.uEx.value=o.ex||1;post.fin.uniforms.uRain.value=0;r.setPixelRatio(1);r.setSize(o.w,o.h,false);post.size(o.w,o.h);post.pvp.identity();post.render(s,c,new THREE.Matrix4(),0);
+ const q=document.createElement('canvas');q.width=o.w;q.height=o.h;q.getContext('2d').drawImage(r.domElement,0,0);s.remove(m.root);mats.forEach((x,i)=>x.envMap=env0[i]);return q.toDataURL('image/jpeg',.95)};window.FW={`),resolveDir:'src',sourcefile:'main.js',loader:'js'},bundle:true,minify:true,format:'esm',target:'es2022',outfile:'lade/g.js',loader:{'.glb':'binary','.bin':'binary','.webp':'dataurl'},logLevel:'error'});
+const i=H.lastIndexOf('<script type="module">');H=H.slice(0,i)+'<script type="module">'+fs.readFileSync('lade/g.js','utf8').replace(/<\/script/g,'<\\/script')+'</script></body></html>';fs.writeFileSync('lade/i.html',H);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,500)));
+await p.addInitScript(()=>{localStorage.setItem('street.tut','1');localStorage.setItem('street.set',JSON.stringify({q:'niedrig',qv:5,qfix:1,seed:7,cond:'tag',lang:'de'}));window.requestAnimationFrame=f=>setTimeout(()=>{if(!window.STOP)f(performance.now())},30)});
+await p.goto('file:///home/claude/fern/lade/i.html');await p.waitForFunction(()=>document.body.classList.contains('ready'),null,{timeout:280000});await p.evaluate(()=>{window.STOP=1});await p.waitForTimeout(200);
+const rim=[[0,3.2,5.5,9,.10,.10,16,0xffb9a0],[-6,1.6,2,.1,.1,7,7,0x9fc4ff],[6,1.6,2,.1,.1,7,7,0xff7a50]];
+const F=[['0',rim,0]];for(let k=0;k<5;k++){const z=-7+k*3.2;F.push([String(k+1),[...rim,[0,4.2,z,12,.1,1.1,22],[-5.5,2.2,z,.1,1.5,1.0,12]],0])}
+F.push(['h',[...rim,[0,5,-1,3.2,.1,9,7],[-6,2.4,-2,.1,.8,9,7],[4,3,-7,5,.7,.1,5]],14]);
+const only=process.env.ONLY?.split(',');for(const[n,L,hd]of F){if(only&&!only.includes(n))continue;const u=await p.evaluate(o=>LADE(o),{car:car||'gt',L,head:hd,w,h,cp:cp.split(',').map(Number),tp:tp.split(',').map(Number),fov:+fov,ex:+(process.env.EX||1.5)});fs.writeFileSync(`lade/${pre}${n}.jpg`,Buffer.from(u.split(',')[1],'base64'));console.log(n)}
+await b.close();

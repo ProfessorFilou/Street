@@ -16,7 +16,7 @@ const gar={};let garage;let r,scene,cam,W,P,car,cars=[],post,sky,sun,fx,snd=new 
 const inp={steer:0,thr:0,brk:0,hand:false,analog:false,rev:0},keys={},run={d:0,best:LS.get('best',0),s0:0,save:0};
 const nextF=()=>new Promise(f=>{let d=0;const g=()=>{if(!d){d=1;f()}};requestAnimationFrame(g);setTimeout(g,60)});
 LG.mph=set.unit=='mph';if(set.map==4)set.mod='park';if(set.mod=='park')set.map=4;const TIPS=['Kuppen in den Bergen: ab 100 km/h hebst du ab','Shift zündet Nitro, am Handy der Knopf rechts','Im Sprungpark macht die Bremse in der Luft einen Rückwärtssalto','Fahndungsstufe 3 holt den Hubschrauber','Nagelbänder liegen nur auf einer Fahrbahnhälfte','Taste T zeigt die letzten 100 Sekunden als Replay','In der Werkstatt stecken bis zu 1600 PS','Auto Drive überholt erst, wenn die Lücke sicher reicht'];$('tip').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];lang(set.lang=='en');
-const prog=async(p,t)=>{$('bar').style.strokeDashoffset=145*(1-p);$('ltxt').textContent=t;await nextF()};
+const prog=async(p,t)=>{$('bar').style.strokeDashoffset=145*(1-p);$('lpi').style.transform=`scaleX(${p})`;$('lz').textContent=Math.round(p*100)+' %';if(p>.45)$('load').classList.add('an');$('ltxt').textContent=t;await nextF()};
 async function boot(){
  if(window.NW_FAST)Q=Object.assign({},Q,window.NW_FAST);
  try{r=new THREE.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance',stencil:false})}catch(e){$('load').classList.add('err');$('ltxt').textContent='Dein Browser kann kein WebGL 2 starten. Aktiviere die Hardwarebeschleunigung in den Browser-Einstellungen und lade die Seite neu.';return}

@@ -65,3 +65,6 @@ Gamepad und Touch gehen auch.
 - Der Spielstand liegt nur im Browser (localStorage), es gibt keinen Server.
 
 Code: `src/karriere.js` (Ablauf), `src/leute.js` und `src/leutedaten.js` (Figuren), `src/heim.js` (Garagen).
+
+## Grafik nach Tabwechsel
+Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet Himmel, Umgebungslicht und ferne Bäume danach selbst neu und prüft, ob beides wirklich da ist. Die Bilder des Ladebildschirms liegen in `assets/lade` und stammen aus dem Spielauto.

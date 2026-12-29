@@ -56,6 +56,14 @@ export class Pilot{
 // ---------- Verkehr ----------
 export class Flow{
  constructor(P,cars){this.P=P;this.cars=cars;this.t=0}
+ // Im Raum: Der Verkehr folgt einem Fahrplan aus Uhrzeit und Streckennummer. So stehen bei allen dieselben Autos an derselben Stelle
+ netz(dt,n,uhr,sd,andere,first){const P=this.P,me=P.c.s*2,m=n>>1,D=n>4?260:480,V=P.W.map==3?13:17,cs=this.cars,B=m*D,h=k=>{const x=Math.sin(k*127.1+sd*.317)*43758.5453;return x-Math.floor(x)};
+  // Nach einer Pause oder einem Hänger steht alles sofort wieder richtig
+  if(Math.abs(uhr-(this.lu??uhr)-dt)>1.5){first=true;for(const c of cs)c.on=false}this.lu=uhr;const obs=cs.filter(c=>c.on);obs.push({s:P.c.s,dd:P.c.d,vs:P.u,me:1});for(const o of andere)obs.push(o);
+  cs.forEach((c,i)=>{if(i>=n){c.on=false;return}const dir=i%2?-1:1,j=i>>1,a=dir>0?-220:-140,k=j+m*Math.ceil((me+a-dir*V*uhr-j*D)/B),S=k*D+(h(k*2+(dir>0?1:0))-.5)*D*.55+dir*V*uhr,r=(c.s*2-S)*dir;
+   if(c.on&&(c.slot!==k||(Math.abs(r)>35||c.wr)&&Math.abs(c.s*2-me)>170&&Math.abs(S-me)>170))c.on=false;
+   if(!c.on){const x=S/2;if(x<40||obs.some(o=>o!==c&&Math.abs(o.s-x)<(o.me?25:9)&&(o.me||o.dir==dir)))return;if(!first&&c.slot===k&&Math.abs(S-me)<120)return;c.spawn(x,dir,V);c.v=V;c.ph=h(k+77)*9;c.slot=k}
+   else if(!c.wr)c.v0=Math.max(V-7,Math.min(V+7,V-r*.25));if(dt)c.step(dt,obs)})}
  step(dt,n,first){const P=this.P,s=P.c.s,v=Math.max(P.u,0),cs=this.cars;const obs=cs.filter(c=>c.on);obs.push({s,dd:P.c.d,vs:P.u,me:1});let same=0,opp=0;for(const c of obs)if(!c.me)c.dir>0?same++:opp++;this.t-=dt;
   cs.forEach((c,i)=>{const far=(c.s-s)*2;if(c.on&&(i>=n||far>1500+v*4||far<(c.dir>0?-320:-160)))c.on=false;if(!c.on&&i<n&&(first||this.t<0)){let far0=-1e9;for(const o of cs)if(o.on&&o.dir<0)far0=Math.max(far0,(o.s-s)*2);const dir=first?(i%2?-1:1):opp<n/2&&far0<980+v*2.2-(this.gap??600)?-1:same<n/2?1:0;if(!dir)return;let q;if(first)q=dir<0?260+i*170+Math.random()*120:110+i*110+Math.random()*60;else if(dir<0)q=980+v*2.2+Math.random()*320;else q=v>22?420+v*3.4+Math.random()*320:-170-Math.random()*110;const x=s+q/2;if(x>40&&!cs.some(o=>o.on&&o.dir==dir&&Math.abs(o.s-x)<(dir>0?60:16))){c.spawn(x,dir,(c.truck?19.5:22)+Math.random()*(c.truck?2:4.5));if(dir>0)same++;else{opp++;const ort=c.W.map==3||c.W.R.tw?.(Math.round(s))>.3;this.gap=ort?50+Math.random()*170:Math.random()<.4?45+Math.random()*40:480+Math.random()*750}this.t=.35}}if(c.on&&dt)c.step(dt,obs)})}
 }

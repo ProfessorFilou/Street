@@ -1,11 +1,13 @@
 import * as THREE from 'three';import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {G,patch,NOISE,LQ} from './gfx.js';import {buildTown,buildCity,townMats,plan,cityTrees} from './towns.js';import {parkH,buildPark,HALF} from './park.js';import {Road,ROAD,STEP,fbm,noise,hash,clamp,ss} from './track.js';
+import {G,patch,NOISE,LQ} from './gfx.js';import {buildTown,buildCity,townMats,plan,cityTrees} from './towns.js';import {parkH,buildPark,HALF} from './park.js';import {setSeed,Road,ROAD,STEP,fbm,noise,hash,clamp,ss} from './track.js';
 // Alle Positionen sind absolut (double). Gezeichnet wird relativ zum Ursprung O, der in 8192-m-Schritten mitwandert.
 const P8=8192,CH=64,TC=128,SLOT=150,FN=128;
 const attr=(g,n,a,s)=>g.setAttribute(n,new THREE.BufferAttribute(a,s));
 export class World{
  constructor(scene,A,q,seed,curvy,map=0){this.s=scene;this.A=A;this.q=q;this.O={x:0,z:0};this.g=new THREE.Group();scene.add(this.g);this.mats();this.treeModels();this.impostors();this.grass();this.setSeed(seed,curvy,map)}
- setSeed(seed,curvy,map=0){this.map=G.gMap.value=map;this.sd=seed%97;this.R=new Road(seed,curvy,map);this.water.material.color.setHex(map==1?0x063a44:0x04141a);for(const m of[this.tiles,this.chunks])m?.forEach(t=>this.drop(t));this.tiles=new Map();this.chunks=new Map();this.cells?.forEach(c=>this.freeCell(c));this.cells=new Map();this.free=[...Array(this.slots).keys()].reverse();this.iA.array.fill(0);this.iB.array.fill(0);this.iA.needsUpdate=this.iB.needsUpdate=true;this.job=null;this.fx0=null;this.O.x=0;this.O.z=0;this.dirty=true}
+ // Verlauf einer anderen Strecke als Punkte, ohne die aktuelle Welt anzufassen
+ linie(seed,map,a,n){const R=new Road(seed,1,map);R.ensureN(a+n+10);setSeed(this.s0);const L=[];for(let i=a;i<=a+n;i+=15)L.push([R.x[i],R.z[i]]);return L}
+ setSeed(seed,curvy,map=0){this.s0=seed;this.map=G.gMap.value=map;this.sd=seed%97;this.R=new Road(seed,curvy,map);this.water.material.color.setHex(map==1?0x063a44:0x04141a);for(const m of[this.tiles,this.chunks])m?.forEach(t=>this.drop(t));this.tiles=new Map();this.chunks=new Map();this.cells?.forEach(c=>this.freeCell(c));this.cells=new Map();this.free=[...Array(this.slots).keys()].reverse();this.iA.array.fill(0);this.iB.array.fill(0);this.iA.needsUpdate=this.iB.needsUpdate=true;this.job=null;this.fx0=null;this.O.x=0;this.O.z=0;this.dirty=true}
  drop(t){t.o&&(Array.isArray(t.o)?t.o:[t.o]).forEach(o=>{this.g.remove(o);o.geometry.dispose()})}
  // ---- Straße: Position, Projektion, Höhe für die Fahrphysik ----
  near(x,z){return this.R.proj(x,z,this.R.idx(z))}

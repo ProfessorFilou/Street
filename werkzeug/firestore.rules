@@ -3,6 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function ich() { return request.auth != null; }
+    // Ohne Bestätigungsmail geht es auch so: return ich() && request.auth.uid == 'KONTO-NUMMER';
     function admin() {
       return ich()
         && request.auth.token.email == 'HIER-DEINE-ADMIN-MAIL'

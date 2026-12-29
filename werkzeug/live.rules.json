@@ -16,6 +16,8 @@
           "t": { ".validate": "newData.isNumber()" },
           "runde": { ".validate": "newData.isNumber()" },
           "start": { ".validate": "newData.isNumber()" },
+          "bau": { ".validate": "newData.isString() && newData.val().length <= 700" },
+          "bn": { ".validate": "newData.isString() && newData.val().length <= 24" },
           "$x": { ".validate": false }
         },
         "leute": {

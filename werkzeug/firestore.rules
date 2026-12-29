@@ -50,12 +50,14 @@ service cloud.firestore {
       allow get: if ich();
       allow list: if admin();
       allow create, update: if frei() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'k', 't'])
+        && request.resource.data.keys().hasOnly(['name', 'k', 't', 'crew'])
         && request.resource.data.name is string
         && request.resource.data.name.matches('^[A-Za-z0-9_-]{3,16}$')
         && request.resource.data.k == request.resource.data.name.lower()
         && request.resource.data.t == request.time
-        && getAfter(/databases/$(database)/documents/namen/$(request.resource.data.k)).data.uid == uid;
+        && getAfter(/databases/$(database)/documents/namen/$(request.resource.data.k)).data.uid == uid
+        && (!('crew' in request.resource.data)
+          || existsAfter(/databases/$(database)/documents/crews/$(request.resource.data.crew)/leute/$(uid)));
       allow delete: if admin() || (ich() && request.auth.uid == uid);
     }
 
@@ -128,6 +130,131 @@ service cloud.firestore {
         && heute(request.resource.data.n)
         && liste == 'tag-' + string(request.resource.data.n);
       allow delete: if admin() || (ich() && request.auth.uid == uid);
+    }
+
+    // Strecken von Spielern. Ansehen und fahren geht auch ohne Konto
+    match /strecken/{code} {
+      allow read: if true;
+      allow create: if frei() && !schalter('zu')
+        && code.matches('^[A-Z0-9]{5}$')
+        && request.resource.data.keys().hasOnly(['name', 'von', 'u', 'd', 'n', 't'])
+        && request.resource.data.u == request.auth.uid
+        && request.resource.data.von == get(/databases/$(database)/documents/spieler/$(request.auth.uid)).data.name
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 24
+        && request.resource.data.d is string
+        && request.resource.data.d.size() > 60 && request.resource.data.d.size() <= 700
+        && request.resource.data.n == 0
+        && request.resource.data.t == request.time;
+      // Nur der Zähler der Fahrten darf hoch, immer um eins
+      allow update: if frei()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+      allow delete: if admin() || (ich() && resource.data.u == request.auth.uid);
+
+      function besitzer() {
+        return ich() && get(/databases/$(database)/documents/strecken/$(code)).data.u == request.auth.uid;
+      }
+      match /zeiten/{uid} {
+        allow read: if true;
+        allow create, update: if frei() && !schalter('eis') && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'w', 'auto', 't'])
+          && request.resource.data.name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
+          && request.resource.data.w is int
+          && request.resource.data.w >= 15000 && request.resource.data.w <= 1200000
+          && request.resource.data.auto is string && request.resource.data.auto.size() <= 20
+          && request.resource.data.t == request.time
+          && (resource == null || request.resource.data.w < resource.data.w);
+        allow delete: if admin() || besitzer() || (ich() && request.auth.uid == uid);
+      }
+      match /geister/{uid} {
+        allow read: if true;
+        allow create, update: if frei() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['g'])
+          && request.resource.data.g is string
+          && request.resource.data.g.size() <= 12000;
+        allow delete: if admin() || besitzer() || (ich() && request.auth.uid == uid);
+      }
+    }
+
+    // Crews
+    match /crews/{tag} {
+      function pfad() { return /databases/$(database)/documents/crews/$(tag); }
+      function drin(uid) { return exists(/databases/$(database)/documents/crews/$(tag)/leute/$(uid)); }
+      function dann(uid) { return existsAfter(/databases/$(database)/documents/crews/$(tag)/leute/$(uid)); }
+      function chef() { return ich() && get(pfad()).data.chef == request.auth.uid; }
+      function aussehen(d) {
+        return d.farbe is int && d.farbe >= 0 && d.farbe <= 7
+          && d.logo is int && d.logo >= 0 && d.logo <= 7 && d.offen is bool;
+      }
+      allow read: if true;
+      allow create: if frei() && !schalter('zu')
+        && tag.matches('^[A-Z0-9]{2,4}$')
+        && request.resource.data.keys().hasOnly(['name', 'farbe', 'logo', 'offen', 'chef', 'n', 't'])
+        && request.resource.data.chef == request.auth.uid
+        && request.resource.data.n == 1
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 20
+        && aussehen(request.resource.data)
+        && dann(request.auth.uid);
+      allow update: if frei() && (
+        (resource.data.chef == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['farbe', 'logo', 'offen'])
+          && aussehen(request.resource.data))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+          && ((request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 20
+              && !drin(request.auth.uid) && dann(request.auth.uid))
+            || (request.resource.data.n == resource.data.n - 1
+              && (resource.data.chef == request.auth.uid
+                || (drin(request.auth.uid) && !dann(request.auth.uid)))))));
+      allow delete: if admin() || (ich() && resource.data.chef == request.auth.uid);
+
+      match /leute/{uid} {
+        allow read: if ich();
+        allow create: if frei() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 't', 'c'])
+          && request.resource.data.name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
+          && (getAfter(pfad()).data.chef == uid
+            || getAfter(pfad()).data.offen == true
+            || request.resource.data.get('c', '') == get(/databases/$(database)/documents/crews/$(tag)/geheim/code).data.c);
+        allow delete: if admin() || chef() || (ich() && request.auth.uid == uid);
+      }
+      match /geheim/code {
+        allow get: if ich() && drin(request.auth.uid);
+        allow create: if frei() && getAfter(pfad()).data.chef == request.auth.uid
+          && request.resource.data.keys().hasOnly(['c'])
+          && request.resource.data.c is string && request.resource.data.c.size() == 6;
+        allow delete: if admin() || chef();
+      }
+    }
+
+    // Punkte der laufenden Woche, höchstens 60 pro Meldung und Fahrer alle 4 Minuten
+    match /wochen/{w} {
+      function jetzt() { return int(w) == (int(request.time.toMillis() / 86400000) + 3) / 7; }
+      function plus() {
+        return request.resource.data.p is int
+          && request.resource.data.p > (resource == null ? 0 : resource.data.p)
+          && request.resource.data.p <= (resource == null ? 0 : resource.data.p) + 60;
+      }
+      match /fahrer/{uid} {
+        allow read: if ich();
+        allow create, update: if frei() && request.auth.uid == uid && jetzt() && plus()
+          && request.resource.data.keys().hasOnly(['p', 'crew', 'name', 't'])
+          && request.resource.data.t == request.time
+          && (resource == null || request.time > resource.data.t + duration.value(4, 'm'))
+          && exists(/databases/$(database)/documents/crews/$(request.resource.data.crew)/leute/$(uid));
+        allow delete: if admin();
+      }
+      match /crews/{tag} {
+        allow read: if ich();
+        allow create, update: if frei() && jetzt() && plus() && !schalter('eis')
+          && request.resource.data.keys().hasOnly(['p', 'name', 'farbe', 'logo', 't'])
+          && request.resource.data.t == request.time
+          && request.resource.data.name == get(/databases/$(database)/documents/crews/$(tag)).data.name
+          && getAfter(/databases/$(database)/documents/wochen/$(w)/fahrer/$(request.auth.uid)).data.t == request.time
+          && getAfter(/databases/$(database)/documents/wochen/$(w)/fahrer/$(request.auth.uid)).data.crew == tag;
+        allow delete: if admin() || (ich() && get(/databases/$(database)/documents/crews/$(tag)).data.chef == request.auth.uid);
+      }
     }
   }
 }

@@ -76,6 +76,8 @@ Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet H
 ## Street Online
 Konto (E-Mail, Google), Fahrername als Kennzeichen, Strecke des Tages mit Geist, Ranglisten, Profil und Karriere in der Cloud (`src/online.js`). Zusammen fahren: Räume mit Code für bis zu 6 Autos, frei oder als Rennen (`src/live.js`, Realtime Database). Admin-Bereich mit Statistik, Spielern, Auszeiten, Sperren, Ereignissen und Schaltern fürs ganze Spiel (`src/admin.js`). Feedback geht über Formspree (`src/feedback.js`).
 
+Eigene Strecken (`src/strecke.js`): Straße malen, Schanzen setzen, Code oder Link teilen, Bestzeiten und Geister je Strecke, auch live mit Freunden. Crews (`src/crew.js`): Kürzel, Logo auf dem Auto, Einladung, gemeinsame Punkte und Wochenrangliste.
+
 Der Zugriff wird allein über die Regeln geregelt: `werkzeug/firestore.rules` für Firestore, `werkzeug/live.rules.json` für die Realtime Database. In beiden die Admin-Mail eintragen und in der Firebase-Konsole veröffentlichen.
 
 ## Lizenz

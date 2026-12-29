@@ -1,0 +1,60 @@
+{
+  "rules": {
+    "raum": {
+      ".read": "auth != null && auth.token.email === 'HIER-DEINE-ADMIN-MAIL'",
+      "$c": {
+        ".read": "auth != null && (!root.child('bann').child(auth.uid).exists() || root.child('bann').child(auth.uid).val() < now)",
+        ".write": "auth != null && !newData.exists() && (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || data.child('info/host').val() === auth.uid)",
+        "info": {
+          ".write": "auth != null && (!root.child('bann').child(auth.uid).exists() || root.child('bann').child(auth.uid).val() < now) && (!data.exists() || data.child('host').val() === auth.uid || (data.parent().child('leute').child(auth.uid).exists() && !data.parent().child('leute').child(data.child('host').val()).exists()))",
+          ".validate": "$c.matches(/^[A-Z]{4}$/) && newData.hasChildren(['host', 'map', 'seed', 'cond', 't'])",
+          "host": { ".validate": "newData.isString() && newData.val().length < 130" },
+          "map": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "seed": { ".validate": "newData.isNumber()" },
+          "cond": { ".validate": "newData.isString() && newData.val().length < 8" },
+          "offen": { ".validate": "newData.isBoolean()" },
+          "t": { ".validate": "newData.isNumber()" },
+          "runde": { ".validate": "newData.isNumber()" },
+          "start": { ".validate": "newData.isNumber()" },
+          "$x": { ".validate": false }
+        },
+        "leute": {
+          "$u": {
+            ".write": "auth != null && auth.uid === $u && (!newData.exists() || (!root.child('bann').child(auth.uid).exists() || root.child('bann').child(auth.uid).val() < now))",
+            ".validate": "newData.hasChildren(['n', 'k', 'f'])",
+            "n": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{3,16}$/)" },
+            "k": { ".validate": "newData.isString() && newData.val().length < 14" },
+            "f": { ".validate": "newData.isString() && newData.val().length < 600" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$x": { ".validate": false }
+          }
+        },
+        "pos": { "$u": {
+          ".write": "auth != null && auth.uid === $u",
+          ".validate": "newData.isString() && newData.val().length < 160"
+        } },
+        "gruss": { "$u": {
+          ".write": "auth != null && auth.uid === $u",
+          ".validate": "newData.isNumber()"
+        } },
+        "ziel": { "$u": {
+          ".write": "auth != null && auth.uid === $u",
+          ".validate": "newData.child('r').isNumber() && newData.child('ms').isNumber()"
+        } }
+      }
+    },
+    "offen": {
+      ".read": "auth != null",
+      "$c": {
+        ".write": "auth != null && (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (!newData.exists() && !root.child('raum').child($c).exists()) || root.child('raum').child($c).child('info/host').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['map', 'cond', 'n', 't', 'w']) && newData.child('w').isString() && newData.child('w').val().length < 17"
+      }
+    },
+    "bann": {
+      "$u": {
+        ".read": "auth != null && (auth.uid === $u || auth.token.email === 'HIER-DEINE-ADMIN-MAIL')",
+        ".write": "auth != null && auth.token.email === 'HIER-DEINE-ADMIN-MAIL'"
+      }
+    }
+  }
+}

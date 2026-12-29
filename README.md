@@ -74,9 +74,9 @@ Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet H
 - **Flucht:** Auto Drive rechnet vor jeder Rampe Tempo, Winkel und Landung durch und holt Reparaturen umso dringender, je größer der Schaden ist.
 
 ## Street Online
-Konto (E-Mail, Google), Fahrername, Bestenlisten, Strecke des Tages mit Geist, Karriere in der Cloud und Admin-Bereich (`src/online.js`, `src/admin.js`). Der Zugriff wird allein über `werkzeug/firestore.rules` geregelt. Dort die Admin-Mail eintragen und die Regeln in der Firebase-Konsole veröffentlichen. Live-Rennen sind noch nicht gebaut.
+Konto (E-Mail, Google), Fahrername als Kennzeichen, Strecke des Tages mit Geist, Ranglisten, Profil und Karriere in der Cloud (`src/online.js`). Zusammen fahren: Räume mit Code für bis zu 6 Autos, frei oder als Rennen (`src/live.js`, Realtime Database). Admin-Bereich mit Statistik, Spielern, Auszeiten, Sperren, Ereignissen und Schaltern fürs ganze Spiel (`src/admin.js`). Feedback geht über Formspree (`src/feedback.js`).
 
-Admin: Kräfte (Gott, Flug, Schild, Zeitlupe, Größe, Grip), Aktionen während der Fahrt, Nachrichten, Ereignisse und Geschenke für alle, einzelne Spieler suchen, beschenken und sperren, Strecke von morgen festlegen.
+Der Zugriff wird allein über die Regeln geregelt: `werkzeug/firestore.rules` für Firestore, `werkzeug/live.rules.json` für die Realtime Database. In beiden die Admin-Mail eintragen und in der Firebase-Konsole veröffentlichen.
 
 ## Lizenz
 © 2026 ProfessorFilou. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigene Lizenz.

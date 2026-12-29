@@ -3,14 +3,20 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function ich() { return request.auth != null; }
-    // Ohne Bestätigungsmail geht es auch so: return ich() && request.auth.uid == 'KONTO-NUMMER';
     function admin() {
       return ich()
-        && request.auth.token.email == 'HIER-DEINE-ADMIN-MAIL'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email == 'HIER-DEINE-ADMIN-MAIL';
     }
-    function frei() {
-      return ich() && !exists(/databases/$(database)/documents/sperren/$(request.auth.uid));
+    // Gesperrt oder in einer Auszeit, die noch läuft
+    function gesperrt() {
+      let p = /databases/$(database)/documents/sperren/$(request.auth.uid);
+      return exists(p) && get(p).data.get('bis', 9999999999999) > request.time.toMillis();
+    }
+    function frei() { return ich() && !gesperrt(); }
+    // Schalter aus dem Admin-Bereich: 'eis' friert Rekorde ein, 'zu' stoppt neue Fahrer
+    function schalter(k) {
+      let p = /databases/$(database)/documents/welt/spiel;
+      return exists(p) && get(p).data.get(k, false) == true;
     }
     // Der Tag n (Tage seit 1970) läuft gerade, mit einer Minute Kulanz
     function heute(n) {
@@ -34,7 +40,7 @@ service cloud.firestore {
     // Jeder Fahrername gehört genau einem Konto
     match /namen/{n} {
       allow get: if ich();
-      allow create: if frei()
+      allow create: if frei() && !schalter('zu')
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
       allow delete: if admin() || (ich() && resource.data.uid == request.auth.uid);
@@ -42,6 +48,7 @@ service cloud.firestore {
 
     match /spieler/{uid} {
       allow get: if ich();
+      allow list: if admin();
       allow create, update: if frei() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'k', 't'])
         && request.resource.data.name is string
@@ -54,11 +61,39 @@ service cloud.firestore {
 
     // Karriere-Stand: nur für den Besitzer
     match /karriere/{uid} {
-      allow get, delete: if ich() && request.auth.uid == uid;
+      allow get: if admin() || (ich() && request.auth.uid == uid);
+      allow delete: if ich() && request.auth.uid == uid;
       allow create, update: if frei() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['json', 'zt', 't'])
         && request.resource.data.json is string
         && request.resource.data.json.size() < 200000;
+    }
+
+    // Spielzeit und Kilometer je Spieler, für die Statistik
+    match /akte/{uid} {
+      allow get: if admin() || (ich() && request.auth.uid == uid);
+      allow list: if admin();
+      allow create, update: if ich() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'k', 'seit', 'zul', 'sek', 'm', 'serie', 'tagn', 'geraet'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 16
+        && request.resource.data.zul == request.time
+        && request.resource.data.sek is int && request.resource.data.m is int
+        && request.resource.data.geraet in ['touch', 'pc'];
+      allow delete: if admin() || (ich() && request.auth.uid == uid);
+    }
+    match /tage/{n}/da/{uid} {
+      allow get, list: if admin();
+      allow create, update: if ich() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sek', 'm', 't'])
+        && request.resource.data.sek is int && request.resource.data.m is int
+        && request.resource.data.t == request.time
+        && heute(int(n));
+      allow delete: if ich() && request.auth.uid == uid;
+    }
+
+    // Was der Admin getan hat
+    match /log/{id} {
+      allow read, create: if admin();
     }
 
     match /listen/{liste}/werte/{uid} {
@@ -66,7 +101,7 @@ service cloud.firestore {
       function tag() { return liste == 'tag-' + string(neu().n); }
       allow get: if ich();
       allow list: if ich() && request.query.limit <= 50;
-      allow create, update: if frei() && request.auth.uid == uid
+      allow create, update: if frei() && !schalter('eis') && request.auth.uid == uid
         && neu().keys().hasOnly(['name', 'w', 'auto', 'n', 't'])
         && neu().name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
         && neu().w is int

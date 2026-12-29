@@ -73,6 +73,9 @@ Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet H
 - **Lenkrad:** am Handy und Tablet unter Einstellungen > Lenken wählbar. Der Finger dreht es um die Mitte, losgelassen läuft es zurück, bei Auto Drive dreht es mit.
 - **Flucht:** Auto Drive rechnet vor jeder Rampe Tempo, Winkel und Landung durch und holt Reparaturen umso dringender, je größer der Schaden ist.
 
+## Street Online
+Konto (E-Mail, Google), Fahrername, Bestenlisten, Strecke des Tages mit Geist, Karriere in der Cloud und Admin-Bereich (`src/online.js`, `src/admin.js`). Der Zugriff wird allein über `werkzeug/firestore.rules` geregelt. Dort die Admin-Mail eintragen und die Regeln in der Firebase-Konsole veröffentlichen. Live-Rennen sind noch nicht gebaut.
+
 ## Lizenz
 © 2026 ProfessorFilou. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigene Lizenz.
 

@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ich() { return request.auth != null; }
+    function admin() {
+      return ich()
+        && request.auth.token.email == 'HIER-DEINE-ADMIN-MAIL'
+        && request.auth.token.email_verified == true;
+    }
+    function frei() {
+      return ich() && !exists(/databases/$(database)/documents/sperren/$(request.auth.uid));
+    }
+    // Der Tag n (Tage seit 1970) läuft gerade, mit einer Minute Kulanz
+    function heute(n) {
+      return n is int
+        && request.time.toMillis() >= n * 86400000
+        && request.time.toMillis() < (n + 1) * 86400000 + 60000;
+    }
+
+    // Nachricht und Ereignis für alle
+    match /welt/{d} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // Gesperrte Spieler
+    match /sperren/{uid} {
+      allow get: if admin() || (ich() && request.auth.uid == uid);
+      allow list, write: if admin();
+    }
+
+    // Jeder Fahrername gehört genau einem Konto
+    match /namen/{n} {
+      allow get: if ich();
+      allow create: if frei()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if admin() || (ich() && resource.data.uid == request.auth.uid);
+    }
+
+    match /spieler/{uid} {
+      allow get: if ich();
+      allow create, update: if frei() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'k', 't'])
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('^[A-Za-z0-9_-]{3,16}$')
+        && request.resource.data.k == request.resource.data.name.lower()
+        && request.resource.data.t == request.time
+        && getAfter(/databases/$(database)/documents/namen/$(request.resource.data.k)).data.uid == uid;
+      allow delete: if admin() || (ich() && request.auth.uid == uid);
+    }
+
+    // Karriere-Stand: nur für den Besitzer
+    match /karriere/{uid} {
+      allow get, delete: if ich() && request.auth.uid == uid;
+      allow create, update: if frei() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['json', 'zt', 't'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 200000;
+    }
+
+    match /listen/{liste}/werte/{uid} {
+      function neu() { return request.resource.data; }
+      function tag() { return liste == 'tag-' + string(neu().n); }
+      allow get: if ich();
+      allow list: if ich() && request.query.limit <= 50;
+      allow create, update: if frei() && request.auth.uid == uid
+        && neu().keys().hasOnly(['name', 'w', 'auto', 'n', 't'])
+        && neu().name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
+        && neu().w is int
+        && neu().auto is string && neu().auto.size() <= 20
+        && neu().t == request.time
+        && heute(neu().n)
+        && (
+          (tag() && neu().w >= 45000 && neu().w <= 600000)
+          || (liste == 'sprung' && neu().w > 0 && neu().w <= 4000)
+          || (liste == 'flucht' && neu().w > 0 && neu().w <= 1000000)
+        )
+        && (resource == null
+          || (tag() && neu().w < resource.data.w)
+          || (!tag() && neu().w > resource.data.w));
+      allow delete: if admin() || (ich() && request.auth.uid == uid);
+    }
+
+    match /listen/{liste}/geister/{uid} {
+      allow get: if ich();
+      allow create, update: if frei() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['g', 'n'])
+        && request.resource.data.g is string
+        && request.resource.data.g.size() <= 12000
+        && heute(request.resource.data.n)
+        && liste == 'tag-' + string(request.resource.data.n);
+      allow delete: if admin() || (ich() && request.auth.uid == uid);
+    }
+  }
+}

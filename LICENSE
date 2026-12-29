@@ -14,6 +14,7 @@ Fremde Bestandteile sind davon ausgenommen und behalten ihre eigene Lizenz:
 
 - three.js, Copyright three.js authors, MIT License, https://threejs.org
 - EZ-Tree (Bäume, Rinde, Boden), Daniel Greenheck, MIT License, https://github.com/dgreenheck/ez-tree
+- Firebase JS SDK, Copyright Google LLC, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 - Schrift Archivo, SIL Open Font License 1.1
 - Räder aus "Car Concept", Eric Chadwick, Darmstadt Graphics Group GmbH, 2024,
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, angepasst.

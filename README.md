@@ -76,6 +76,8 @@ Mobilgeräte nehmen der Seite im Hintergrund die Grafik weg. Das Spiel rechnet H
 ## Street Online
 Konto (E-Mail, Google), Fahrername, Bestenlisten, Strecke des Tages mit Geist, Karriere in der Cloud und Admin-Bereich (`src/online.js`, `src/admin.js`). Der Zugriff wird allein über `werkzeug/firestore.rules` geregelt. Dort die Admin-Mail eintragen und die Regeln in der Firebase-Konsole veröffentlichen. Live-Rennen sind noch nicht gebaut.
 
+Admin: Kräfte (Gott, Flug, Schild, Zeitlupe, Größe, Grip), Aktionen während der Fahrt, Nachrichten, Ereignisse und Geschenke für alle, einzelne Spieler suchen, beschenken und sperren, Strecke von morgen festlegen.
+
 ## Lizenz
 © 2026 ProfessorFilou. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigene Lizenz.
 

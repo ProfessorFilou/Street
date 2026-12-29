@@ -35,7 +35,7 @@ export class Karriere{
  preis(q,v){return TEILP[q]?TEILP[q][v]||0:KOSM[q]||0}
  // Teil kaufen, false wenn das Geld fehlt
  kauf(o){let p=0;for(const q in o){const v=o[q],alt=this.cfg(this.w.k)[q];if(alt===v)continue;if(TEILP[q])p+=Math.max(0,this.preis(q,v)-(TEILP[q][alt]||0));else if(v)p+=KOSM[q]||0}if(p>this.S.geld){this.X.msg(T('Dafür fehlen dir ','You are short of ')+eur(p-this.S.geld));this.X.snd.beep(180,.2);return false}this.S.geld-=p;Object.assign(this.w.c,o);this.save();if(p)this.X.snd.beep(990,.1);return true}
- geld(n,why){if(n>0&&this.X.ev=='geld')n*=2;this.S.geld=Math.max(0,Math.round(this.S.geld+n));this.save();if(why)this.X.popup(why,(n<0?'−':'+')+nf(Math.abs(n))+' €')}
+ geld(n,why){if(n>0&&this.X.ev.includes('geld'))n*=2;this.S.geld=Math.max(0,Math.round(this.S.geld+n));this.save();if(why)this.X.popup(why,(n<0?'−':'+')+nf(Math.abs(n))+' €')}
  siege(m){return['greta','rocco','brise','krause','kaktus','olli','anton','mitter'].filter(q=>WER[q].m==m&&this.S.siege[q]).length}
  bossVon(m){return['foehn','marea','staub','neon'][m]}
  alleBosse(){return[0,1,2,3].every(m=>this.S.boss[this.bossVon(m)])}

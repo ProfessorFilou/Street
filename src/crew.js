@@ -25,7 +25,7 @@ export class Crews{
  d(...p){return doc(this.O.db,...p)}q(...p){return collection(this.O.db,...p)}
  // Nach dem Anmelden: die eigene Crew holen
  async laden(){const O=this.O,t=O.p?.crew;let c=null;if(t){const s=await getDoc(this.d('crews',t)),l=await getDoc(this.d('crews',t,'leute',O.u.uid));if(s.exists()&&l.exists())c={...s.data(),tag:t}}this.c=c;this.X.LS.set('crew',kurz(c));this.X.crewNeu()}
- punkte(n){if(this.c&&!this.O.mogel)this.pkt+=n}
+ punkte(n){if(!this.O.mogel)this.O.gp=(this.O.gp||0)+n;if(this.c&&!this.O.mogel)this.pkt+=n}
  // Hängt an der 5-Minuten-Meldung der Spielzeit. Höchstens 60 Punkte auf einmal, das prüft auch der Server
  async melde(){const O=this.O,c=this.c,p=Math.min(60,Math.floor(this.pkt));if(!c||c.vor||p<1||!O.p||O.bann||this.mz&&Date.now()-this.mz<245e3)return;this.mz=Date.now();const w=''+woche(),b=writeBatch(O.db);b.set(this.d('wochen',w,'fahrer',O.u.uid),{p:increment(p),crew:c.tag,name:O.p.name,t:serverTimestamp()},{merge:true});b.set(this.d('wochen',w,'crews',c.tag),{p:increment(p),name:c.name,farbe:c.farbe,logo:c.logo,t:serverTimestamp()},{merge:true});try{await b.commit();this.pkt-=p}catch(e){console.warn('Crew-Punkte',e?.code)}}
  // ---------- Seite im Online-Menü ----------

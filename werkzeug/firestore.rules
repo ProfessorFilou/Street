@@ -116,6 +116,11 @@ service cloud.firestore {
           (tag() && neu().w >= 45000 && neu().w <= 600000)
           || (liste == 'sprung' && neu().w > 0 && neu().w <= 4000)
           || (liste == 'flucht' && neu().w > 0 && neu().w <= 1000000)
+          // Rangliste aller Fahrer: Start mit den gefahrenen Kilometern, danach höchstens 60 Punkte alle 4 Minuten
+          || (liste == 'gesamt' && neu().w > 0
+            && (resource == null
+              ? neu().w <= get(/databases/$(database)/documents/akte/$(uid)).data.m / 1000 + 60
+              : (neu().w <= resource.data.w + 60 && request.time > resource.data.t + duration.value(4, 'm'))))
         )
         && (resource == null
           || (tag() && neu().w < resource.data.w)

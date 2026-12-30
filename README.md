@@ -84,3 +84,7 @@ Der Zugriff wird allein über die Regeln geregelt: `werkzeug/firestore.rules` f�
 © 2026 ProfessorFilou. Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigene Lizenz.
 
 Auf fremden Seiten zeigt das Spiel einen Hinweis mit Link zum Original (`src/schutz.js`). Eine Partnerseite erlauben: `node werkzeug/adresse.mjs beispiel.de`, die Zahl in die Liste `OK` eintragen und neu bauen.
+
+## Dein Stil und Tagessieger
+
+Wer auf der Strecke des Tages vorn liegt, holt sich am nächsten Tag seinen Preis ab: 25.000, 10.000 oder 5.000 Euro für die Karriere. Icons, Farben, Kennzeichen und Effekte im Profil werden durch Fahren freigeschaltet. Auf Wunsch übernimmt das Auto Farbe, Kennzeichen und Unterbodenlicht.

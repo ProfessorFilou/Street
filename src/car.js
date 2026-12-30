@@ -139,7 +139,7 @@ export class Player{
   const lim=M.esc*(S[2].off||S[3].off?.6:1)+sl*2,ex=this.assist||this.mode!='drift'?clamp((Math.abs(be)-lim)/.12,0,1):0;this.esc=ex;const kp=Math.max(0,this.kap||0),tc=this.assist&&this.mode!='drift'&&sl<.3?1-clamp((kp-.09)/.10,0,.95):1-clamp((kp-.35)/.5,0,.75);this.tcs=(tc<.75||ex>.3)&&T>.3;te*=tc*(1-.8*ex);
   const td=(te*gr*.90-Math.sign(u)*eb*Math.abs(gr));this.thr=te>0?T:0;this.brk=B;
   const nz=inp.nos&&this.nos>0&&this.hasN;if(nz)this.nos=Math.max(0,this.nos-dt/3.2);else this.nos=Math.min(1,this.nos+dt*.045);this.nz=nz;const n=12,h=dt/n,L=this.wb,mg=this.m*G0,q=.6*v0*v0,drag=q*C.cda*(1-(this.draft||0))*(1+.6*this.dm.aero),down=q*C.cl*gl,I=[1.6,1.6,1.9,1.9].map(x=>x*(this.R/.35)**2),cur=[1,1,1,1];let sat=0;
-  for(let i=0;i<4;i++){const f=S[i],ad=Math.abs(f.d);let mu=C.mu*this.mu;f.off=ad>ROAD+.15&&!f.pv;if(f.off)mu=(f.gravel?.60:.55)*C.off*(.55+.45*this.mu);if(i==1)this.muA=(mu+(this._m0||mu))/2;else if(!i)this._m0=mu;cur[i]=(fly?0:Math.min(1,Math.max(L4[i]*1.35,L4[0]+L4[1]+L4[2]+L4[3]>.05?.88:0)))*mu*(this.dm.off[i]?.42:1-.38*this.dm.ty[i])*(i<2?1:M.rear*(1-.20*sl))}
+  for(let i=0;i<4;i++){const f=S[i],ad=Math.abs(f.d);let mu=C.mu*this.mu;f.off=ad>ROAD+.15&&!f.pv;if(f.off)mu=Math.min(C.mu*this.mu*.92,(f.gravel?.80:.76)*Math.max(1,C.off)*(.6+.4*this.mu));if(i==1)this.muA=(mu+(this._m0||mu))/2;else if(!i)this._m0=mu;cur[i]=(fly?0:Math.min(1,Math.max(L4[i]*1.35,L4[0]+L4[1]+L4[2]+L4[3]>.05?.88:0)))*mu*(this.dm.off[i]?.42:1-.38*this.dm.ty[i])*(i<2?1:M.rear*(1-.20*sl))}
   const fs=C.split*(1-.75*sl);
   for(let it=0;it<n;it++){const lx=this.m*this.lx*this.h/L/2,ly=this.m*this.ly*this.h/this.tw;let fx=0,fy=0,mz=0,km=0;const w=this.w,lock=clamp((w[2]-w[3])*(140+T*160),-1,1)*Math.min(Math.abs(w[2]-w[3])*(140+T*160),(T>.1?700:350)+Math.abs(td)*.22);
    for(let i=0;i<4;i++){const[r,f]=this.wp[i],fr=i<2,st=(mg*(fr?this.b:this.a)/L+down*(fr?.42:.58))/2,Fz=Math.max(0,st+(fr?-lx:lx)+(r>0?-1:1)*ly*(fr?.55:.45));this.Fz[i]=Fz;const de=fr?this.st:0,cd=Math.cos(de),sd=Math.sin(de),vf=u-this.r*r,vr=v+this.r*f,wu=vf*cd+vr*sd,wv=vr*cd-vf*sd,rs=w[i]*this.R;
@@ -150,7 +150,8 @@ export class Player{
     const X=Fx*cd-Fy*sd,Y=Fx*sd+Fy*cd,sk=S[i].off?(S[i].gravel?.05:.05)/C.off*Fz*clamp(u/3,-1,1):0;fx+=X-sk;fy+=Y;mz+=Y*f-(X-sk)*r}
    this.kap=km;fx-=drag*(v0>.1?u/v0:0)+this.gf*this.Nv*this.m;fy-=(fly?0:drag*1.6*(v0>.1?v/v0:0))+this.gr*this.Nv*this.m;if(nz)fx+=this.m*(fly?3:8.5);
    // ESP-Moment und Drift-Dämpfung
-   if(this.r*be<0){if(ex>0)mz-=this.r*this.Iz*7*ex;if(sl>.05&&this.assist)mz-=this.r*this.Iz*(1.0+9*clamp((Math.abs(be)-.40)*3,0,1))*sl}mz-=this.r*this.Iz*(fly?0:.25);
+   // Neben der Straße beruhigt das Fahrwerk, damit das Heck nicht sofort herumkommt
+   if((S[2].off||S[3].off)&&!fly&&sl<.3)mz-=this.r*this.Iz*2.4*clamp((Math.abs(be)-.05)/.12,.25,1);if(this.r*be<0){if(ex>0)mz-=this.r*this.Iz*7*ex;if(sl>.05&&this.assist)mz-=this.r*this.Iz*(1.0+9*clamp((Math.abs(be)-.40)*3,0,1))*sl}mz-=this.r*this.Iz*(fly?0:.25);
    const ax=fx/this.m,ay=fy/this.m,dA=this.r*h;const ou=u+ax*h,ov=v+ay*h;u=ou*Math.cos(dA)+ov*Math.sin(dA);v=ov*Math.cos(dA)-ou*Math.sin(dA);this.yaw+=dA;this.r+=mz/this.Iz*h;
    this.ax=ax+this.gf*G0;this.ay=ay+this.gr*G0;this.lx+=(this.ax-this.lx)*Math.min(1,h*11);this.ly+=(this.ay-this.ly)*Math.min(1,h*11)}
   if(inp.hold){u=v=0;this.r=0}if(sp<.6&&T<.05&&(B>.05||sp<.12)&&!rev){u*=.8;v*=.8;this.r*=.8}

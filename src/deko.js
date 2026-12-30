@@ -1,5 +1,5 @@
 // Dein Stil: Icon, Farbe, Kennzeichen und Effekt. Alles wird durch Fahren freigeschaltet, passt sich auf Wunsch ans Auto an und ist für andere sichtbar
-import {doc,getDoc,getDocs,setDoc,query,collection,orderBy,limit} from 'firebase/firestore/lite';import {L,nf,dc} from './lang.js';
+import {doc,getDoc,getDocs,setDoc,updateDoc,serverTimestamp,query,collection,orderBy,limit} from 'firebase/firestore/lite';import {L,nf,dc} from './lang.js';
 const T=(d,e)=>L.en?e:d,Z='0123456789abcdefghijklmnopqrstuvwxyz';
 const M={km:[T,'km gefahren','km driven'],h:[T,'Stunden gefahren','hours driven'],serie:[T,'Tage in Folge gespielt','days in a row'],sprung:[T,'m weit gesprungen','m jumped'],flucht:[T,'Punkte in einer Flucht','points in one escape'],siege:[T,'Fahrer in der Karriere geschlagen','career drivers beaten'],boss:[T,'Bosse in der Karriere besiegt','career bosses beaten'],live:[T,'Live-Rennen gewonnen','live races won'],tag:[T,'mal Platz 1 auf der Strecke des Tages','times first on the track of the day']};
 // [Name, englisch, Zeichnung oder Farben, Ziel, Menge]
@@ -33,6 +33,12 @@ export class Deko{
  get S(){const K=this.X.K.S,d=K.stil??={};d.l??={i:0,f:1,s:0,e:0};d.frei??={};d.siege??=0;d.live??=0;return d}
  // Admin behält sein goldenes Schild, bis er selbst etwas wählt
  get stil(){return this.O.p?this.echt(aus(code(this.S.l)),this.O.u.uid):null}
+ // Aktueller Stil steht am eigenen Fahrer auf dem Server, damit Crew und Ranglisten ihn sofort zeigen
+ async senden(){const O=this.O,u=O.u,p=O.p,s=this.stil&&code(this.stil);if(!u||!p||!s||O.bann||p.stil==s)return;try{await updateDoc(doc(O.db,'spieler',u.uid),{stil:s,t:serverTimestamp()});p.stil=s}catch(e){console.warn('Stil',e?.code)}}
+ bald(){clearTimeout(this.sz);this.sz=setTimeout(()=>this.senden(),2500)}
+ // Stil anderer Fahrer, 5 Minuten gemerkt. Liefert true, wenn etwas Neues dabei war
+ async holen(U){const O=this.O,C=this.cs??=new Map(),n=Date.now(),L=[...new Set(U)].filter(u=>u&&u!=O.u?.uid&&!(C.get(u)?.z>n-3e5));if(!L.length||!O.u)return false;let neu=false;await Promise.all(L.map(async u=>{const a=C.get(u)?.s;let s=a||null;try{const d=await getDoc(doc(O.db,'spieler',u));s=d.exists()?aus(d.data().stil):null}catch{}C.set(u,{z:n,s});if((s&&code(s))!=(a&&code(a)))neu=true}));return neu}
+ von(u,auto){return this.echt(this.cs?.get(u)?.s||stilVon(auto),u)}
  // Exklusives gehört nur dem Admin und wem er es schenkt. Die Liste liegt auf dem Server, schreiben darf sie nur der Admin
  hat(u,x){const E=this.ex||{};return !!u&&(u==this.O.krone||u==this.O.u?.uid&&this.O.adm)||!!E[u]?.includes(x)||!!E.alle?.includes(x)}
  echt(o,u){if(!o)return o;const r={...o};for(const[k,A]of G)if(A[r[k]][3]=='ex'&&this.ex&&!this.hat(u,k+r[k]))r[k]=k=='f'?1:0;return r}
@@ -70,5 +76,5 @@ export class Deko{
   <button type="button" class="stl2" role="switch" aria-checked="${!!S.auto}" data-dk="auto"><span><b>${T('Mein Auto passt sich an','Match my car')}</b><small>${T('Farbe, Kennzeichen und Unterbodenlicht','Paint, plate and underglow')}</small></span><i></i></button></section>`}
  klick(b){const d=b.dataset;if(d.dk=='hol')this.abholen();else if(d.dk=='auto'){this.S.auto=this.S.auto?0:1;this.X.K.save();this.passt()}else if(d.dr){this.reiter=d.dr;this.wahl=null}else if(d.dw!=null){const k=this.reiter,i=+d.dw;this.wahl=[k,i];if(this.frei(k,i)){this.S.l[k]=i;this.X.K.save();this.passt()}else this.X.snd.beep(180,.12)}else return false;const s=this.X.$('onk').scrollTop;this.O.zeig();this.X.$('onk').scrollTop=s;return true}
  // Nur neu lackieren, wenn sich wirklich etwas geändert hat
- passt(){const q=this.an?code(this.S.l)+this.O.p.name:'';if(q!==(this.war||'')){this.war=q;this.X.lackZurueck()}}
+ passt(){this.bald();const q=this.an?code(this.S.l)+this.O.p.name:'';if(q!==(this.war||'')){this.war=q;this.X.lackZurueck()}}
 }

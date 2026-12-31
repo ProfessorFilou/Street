@@ -44,10 +44,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if owner()
         || (d in ['jetzt', 'plan'] && darf('ruf'))
-        || (d in ['spiel', 'tag', 'turnier', 'aufgaben'] && darf('spiel'))
+        || (d in ['spiel', 'tag', 'turnier', 'aufgaben', 'shop'] && darf('spiel'))
         || (d.matches('^brief_.+') && (darf('gabe') || darf('sperr')));
       allow create, update: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe')
-        && request.resource.data.geld <= recht().maxg;
+        && request.resource.data.geld <= recht().maxg
+        && request.resource.data.get('rc', 0) <= 1000;
       allow delete: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe');
     }
 
@@ -64,9 +65,11 @@ service cloud.firestore {
       allow get: if ich();
       allow list, delete: if darf('gabe');
       allow create: if darf('gabe') && c.matches('^[A-Z0-9]{4,16}$')
-        && request.resource.data.keys().hasOnly(['geld', 'auto', 'max', 'n', 'bis', 't'])
+        && request.resource.data.keys().hasOnly(['geld', 'auto', 'rc', 'max', 'n', 'bis', 't'])
         && request.resource.data.geld is int && request.resource.data.geld >= 0
         && (owner() || request.resource.data.geld <= recht().maxg)
+        && request.resource.data.get('rc', 0) is int && request.resource.data.get('rc', 0) >= 0
+        && (owner() || request.resource.data.get('rc', 0) <= 1000)
         && request.resource.data.max is int && request.resource.data.n == 0
         && request.resource.data.bis is int;
       allow update: if frei()
@@ -84,6 +87,72 @@ service cloud.firestore {
           && request.resource.data.t == request.time
           && getAfter(code()).data.n == get(code()).data.n + 1;
       }
+    }
+
+    // RaceCoins: Kontostand, gekaufte Sachen und was davon angelegt ist
+    match /konto/{uid} {
+      function neu() { return request.resource.data; }
+      function alt() { return resource.data; }
+      function mehr() { return neu().rc - alt().rc; }
+      function nur(l) { return neu().diff(alt()).affectedKeys().hasOnly(l); }
+      function shop(k, sonst) {
+        let p = /databases/$(database)/documents/welt/shop;
+        return exists(p) ? get(p).data.get(k, sonst) : sonst;
+      }
+      function heil() {
+        return neu().rc is int && neu().rc >= 0 && neu().ges is int && neu().t == request.time;
+      }
+      // Verdienen: höchstens 500 auf einmal und 1000 am Tag, wenn der Admin nichts anderes einstellt
+      function verdient() {
+        return nur(['rc', 'ges', 'd', 'v', 't'])
+          && mehr() > 0 && mehr() <= 500 && neu().ges == alt().ges + mehr()
+          && heute(neu().d)
+          && neu().v == (alt().d == neu().d ? alt().v : 0) + mehr()
+          && neu().v <= shop('tag', 1000);
+      }
+      // Kaufen: genau eine neue Sache, der Grundpreis steht hinter dem Unterstrich im Namen
+      function preis() {
+        return shop('p', {}).get(neu().z, int(neu().z.split('_')[1]));
+      }
+      function gekauft() {
+        return nur(['rc', 'k', 'z', 't'])
+          && neu().z is string && neu().z.matches('^[a-z0-9]{2,20}_[0-9]{1,5}$')
+          && !(neu().z in alt().k)
+          && neu().k.diff(alt().k).affectedKeys().hasOnly([neu().z])
+          && neu().k.size() == alt().k.size() + 1
+          && (alt().rc - neu().rc) * 100 >= preis() * (100 - math.max(30, shop('rab', 0)));
+      }
+      // Anlegen: nur, was man auch hat
+      function angelegt() {
+        return nur(['a', 't']) && neu().a is map && neu().a.size() <= 16
+          && neu().k.keys().hasAll(neu().a.values());
+      }
+      // Geschenke vom Admin und Codes: jedes genau einmal
+      function geschenkt(feld, name) {
+        let g = get(/databases/$(database)/documents/welt/$(name)).data;
+        return nur(['rc', 'ges', feld, 't'])
+          && neu()[feld] == g.id && alt().get(feld, '') != g.id
+          && g.bis > request.time.toMillis()
+          && mehr() == g.get('rc', 0) && mehr() > 0 && neu().ges == alt().ges + mehr();
+      }
+      function eingeloest() {
+        return nur(['rc', 'ges', 'c', 't']) && neu().c is string
+          && !exists(/databases/$(database)/documents/codes/$(neu().c)/ein/$(uid))
+          && existsAfter(/databases/$(database)/documents/codes/$(neu().c)/ein/$(uid))
+          && mehr() == get(/databases/$(database)/documents/codes/$(neu().c)).data.get('rc', 0)
+          && neu().ges == alt().ges + mehr();
+      }
+      allow get: if darf('u') || (ich() && request.auth.uid == uid);
+      allow create: if owner() || (frei() && request.auth.uid == uid
+        && neu().keys().hasOnly(['rc', 'ges', 'd', 'v', 'k', 'a', 't'])
+        && neu().rc == 100 && neu().ges == 100 && neu().d == 0 && neu().v == 0
+        && neu().k.size() == 0 && neu().a.size() == 0 && neu().t == request.time);
+      allow update: if owner()
+        || (darf('gabe') && nur(['rc', 'ges', 't']) && mehr() > 0 && mehr() <= 1000)
+        || (frei() && request.auth.uid == uid && heil()
+          && (verdient() || gekauft() || angelegt() || eingeloest()
+            || geschenkt('g', 'geschenk') || geschenkt('p', 'post_' + uid)));
+      allow delete: if owner() || (ich() && request.auth.uid == uid);
     }
 
     // Verwarnungen und Notizen zu Spielern, nur für Admins
@@ -121,7 +190,9 @@ service cloud.firestore {
       allow get: if ich();
       allow list: if darf('u');
       allow create, update: if frei() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'k', 't', 'crew', 'stil'])
+        && request.resource.data.keys().hasOnly(['name', 'k', 't', 'crew', 'stil', 'sh'])
+        && request.resource.data.get('sh', '') is string
+        && request.resource.data.get('sh', '').matches('^[a-z0-9_.]{0,80}$')
         && (!('stil' in request.resource.data)
           || (request.resource.data.stil is string && request.resource.data.stil.matches('^[0-9a-z]{4}$')))
         && request.resource.data.name is string

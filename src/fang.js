@@ -1,0 +1,28 @@
+// Räuber und Gendarm im Live-Raum: einer flieht, alle anderen fahren Polizei. Das Auto des Räubers entscheidet, ob er gefasst ist
+import * as THREE from 'three';import {ref,set,update} from 'firebase/database';import {L} from './lang.js';
+const T=(d,e)=>L.en?e:d,DAUER=150,VOR=6;
+export class Fang{
+ constructor(X,V){this.X=X;this.V=V;this.an=false;document.body.insertAdjacentHTML('beforeend','<div id="fgb" class="glass" hidden><div><b></b><span></span></div><i><u></u></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"/></svg></div>');this.e=X.$('fgb')}
+ get raeuber(){return this.wer==this.V.ich}
+ // Der Gastgeber startet. Jede Runde ist jemand anderes der Räuber
+ los(){const V=this.V,A=[V.ich,...V.R.keys()].sort(),i=A.indexOf(this.letzt),w=A[this.letzt==null?Math.floor(Math.random()*A.length):(i+1)%A.length];return update(ref(V.db,`raum/${V.code}/info`),{runde:(V.info.runde||0)+1,start:Math.round(V.jetzt()+5000),fang:w})}
+ async start(i){const X=this.X,V=this.V;for(let k=0;(X.busy||V.wl)&&k<100;k++)await new Promise(f=>setTimeout(f,100));if(!V.an)return;this.ende0();X.admAus();X.autAus();this.wer=this.letzt=i.fang;this.nr=i.runde;this.t0=i.start;this.bar=0;this.aus=0;this.wt=0;this.an=true;const A=[V.ich,...V.R.keys()].filter(u=>u!=this.wer).sort(),s0=900+(i.start%60)*90,P=X.P;X.platz(this.raeuber?s0+45:s0-A.indexOf(V.ich)*7);P.roll0(0);this.tu=P.tune;if(!this.raeuber)P.setTune(P.tune*1.1);P.nos=1;this.balken();X.popup(this.raeuber?T('Du bist der Räuber','You are the robber'):T('Du bist die Polizei','You are the police'));document.body.classList.add('fang')}
+ // Blaulicht aufs Dach aller Polizisten
+ balken(){this.weg0();const neu=m=>{const b=new THREE.Box3().setFromObject(m.body),o=m.body.getWorldPosition(new THREE.Vector3()),y=Math.min(1.9,b.max.y-o.y),g=new THREE.Group(),M=[0,1].map(()=>new THREE.MeshBasicMaterial({color:0x1a50ff,toneMapped:false}));M.forEach((q,i)=>{const z=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.24),q);z.position.set(i?.27:-.27,0,0);g.add(z)});g.position.set(0,y+.05,.15);m.body.add(g);this.B.push({g,M})};this.B=[];if(!this.raeuber)neu(this.X.car);for(const r of this.V.R.values())if(r.id!=this.wer)neu(r.m)}
+ weg0(){for(const b of this.B||[])b.g.removeFromParent();this.B=[]}
+ ende0(){if(!this.an)return;this.an=false;this.weg0();this.e.hidden=true;document.body.classList.remove('fang');if(this.tu!=null)this.X.P.setTune(this.tu);this.tu=null;this.X.snd.siren?.(0,0,0)}
+ raus(){this.ende0();this.letzt=null}
+ fertig(ms){if(!this.an||this.aus)return;this.aus=1;const X=this.X,weg=ms>=DAUER*1000-60,n=this.raeuber?X.LS&&this.V.O.p.name:this.V.R.get(this.wer)?.n||T('Der Räuber','The robber'),s=Math.round(ms/1000),z=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),gut=weg==this.raeuber;X.popup(gut?T('Gewonnen','You won'):T('Verloren','You lost'));X.msg(weg?T(`${n} ist entkommen`,`${n} got away`):T(`${n} wurde nach ${z} gefasst`,`${n} was caught after ${z}`),6);X.snd.beep(gut?880:300,.3);this.V.O.crew.punkte(gut?20:10);this.e.classList.remove('nah');setTimeout(()=>{if(this.aus){this.ende0();this.aus=0;this.V.leiste()}},2500)}
+ ziel(Z){const z=Z?.[this.wer];if(this.an&&z&&z.r==this.nr)this.fertig(z.ms)}
+ fort(id){if(this.an&&id==this.wer&&!this.aus){this.aus=1;this.X.msg(T('Der Räuber ist weg','The robber left'),4);setTimeout(()=>{this.ende0();this.aus=0;this.V.leiste()},300)}}
+ step(dt){if(!this.an)return;const X=this.X,V=this.V,P=X.P,t=(V.jetzt()-this.t0)/1000,n=performance.now(),ab=this.raeuber?0:VOR;this.B.forEach((b,i)=>{const p=(n/260+i*.4)%2<1;b.M[0].color.setHex(p?0x3a78ff:0x06123a).multiplyScalar(p?3.2:1);b.M[1].color.setHex(p?0x06123a:0x3a78ff).multiplyScalar(p?1:3.2)});
+  if(t<ab){P.roll0(0);P.nos=1}const D=[...V.R.values()].filter(r=>r.da);let hy=1e9,z=null;
+  if(this.raeuber){for(const r of D){const d=Math.hypot(r.P.x-P.x,r.P.z-P.z);if(d<hy){hy=d;z=r.P}}}else{z=V.R.get(this.wer)?.P;if(z&&V.R.get(this.wer).da)hy=Math.hypot(z.x-P.x,z.z-P.z);else z=null}
+  if(!this.aus&&t>VOR){const C=this.raeuber?D.map(r=>r.P):[P,...D.filter(r=>r.id!=this.wer).map(r=>r.P)],R=this.raeuber?P:z;if(R){const k=C.filter(c=>Math.hypot(c.x-R.x,c.z-R.z)<(Math.abs(R.u)<5?18:12)).length;this.bar=k?Math.min(1,this.bar+dt/2.6*(1+(k-1)*.5)):Math.max(0,this.bar-dt/7)}
+   if(this.raeuber&&(this.bar>=1||t>=DAUER)&&!this.gm){this.gm=1;const ms=this.bar>=1?Math.round(t*1000):DAUER*1000;set(ref(V.db,`raum/${V.code}/ziel/${V.ich}`),{r:this.nr,ms}).catch(()=>{});this.fertig(ms)}else if(!this.raeuber&&t>DAUER+6)this.fertig(DAUER*1000)}
+  if(t<VOR)this.gm=0;
+  // Wer weit zurückfällt, kommt als Verstärkung wieder näher heran
+  if(!this.raeuber&&z&&t>VOR&&hy>420){if((this.wt+=dt)>5){this.wt=0;X.platz(Math.max(20,Math.round(z.c.s)-75));P.roll0(Math.min(55,Math.max(12,Math.abs(z.u))));P.nos=1;X.msg(T('Verstärkung: Du bist wieder dran','Backup: you are back in the chase'),2)}}else this.wt=0;
+  X.snd.siren?.(Math.max(0,1-hy/160)*.8,0,0);
+  if(!this.uz||n-this.uz>90){this.uz=n;const E=this.e,r=Math.max(0,DAUER-t),q=Math.ceil(r);E.hidden=X.state!='drive';E.querySelector('b').textContent=t<ab?(this.raeuber?T('Gleich geht es los','Get ready'):T('Der Räuber hat Vorsprung','The robber gets a head start')):this.raeuber?T('Flieh','Escape'):T('Fass den Räuber','Catch the robber');E.querySelector('span').textContent=t<ab?String(Math.ceil(ab-t)):Math.floor(q/60)+':'+String(q%60).padStart(2,'0')+(hy<1e8?', '+(L.mph?Math.round(hy*3.281)+' ft':Math.round(hy)+' m'):'');E.querySelector('u').style.width=this.bar*100+'%';E.classList.toggle('nah',this.bar>.05);const s=E.querySelector('svg');s.style.visibility=z?'visible':'hidden';if(z){const a=Math.atan2(z.x-P.x,-(z.z-P.z))-P.yaw;s.style.transform=`rotate(${(a*57.2958).toFixed(0)}deg)`}}}
+}

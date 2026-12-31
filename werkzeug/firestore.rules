@@ -3,9 +3,23 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function ich() { return request.auth != null; }
-    function admin() {
+    // Der Owner darf alles. Admins dürfen nur, was er ihnen unter rechte/ erlaubt hat
+    function owner() {
       return ich()
         && request.auth.token.email == 'HIER-DEINE-ADMIN-MAIL';
+    }
+    function rechtePfad(uid) { return /databases/$(database)/documents/rechte/$(uid); }
+    function recht() { return get(rechtePfad(request.auth.uid)).data; }
+    function istAdmin() {
+      return owner() || (ich() && exists(rechtePfad(request.auth.uid))
+        && (recht().bis == 0 || recht().bis > request.time.toMillis()));
+    }
+    function darf(k) { return owner() || (istAdmin() && recht().r.get(k, false) == true); }
+    // Owner und andere Admins kann ein Admin nicht sperren oder löschen
+    function geschuetzt(uid) {
+      return exists(rechtePfad(uid))
+        || (exists(/databases/$(database)/documents/welt/krone)
+          && get(/databases/$(database)/documents/welt/krone).data.u == uid);
     }
     // Gesperrt oder in einer Auszeit, die noch läuft
     function gesperrt() {
@@ -28,13 +42,30 @@ service cloud.firestore {
     // Nachricht und Ereignis für alle
     match /welt/{d} {
       allow read: if true;
-      allow write: if admin();
+      allow write: if owner()
+        || (d == 'jetzt' && darf('ruf'))
+        || (d in ['spiel', 'tag', 'turnier'] && darf('spiel'))
+        || (d.matches('^brief_.+') && darf('gabe'));
+      allow create, update: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe')
+        && request.resource.data.geld <= recht().maxg;
+      allow delete: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe');
     }
 
-    // Gesperrte Spieler
+    // Wer Admin ist und was er darf. Vergeben kann das nur der Owner
+    match /rechte/{uid} {
+      allow get: if owner() || (ich() && request.auth.uid == uid);
+      allow list, write: if owner();
+    }
+
+    // Gesperrte Spieler. Ein Admin kann nur so lange sperren, wie der Owner es erlaubt
     match /sperren/{uid} {
-      allow get: if admin() || (ich() && request.auth.uid == uid);
-      allow list, write: if admin();
+      allow get: if darf('u') || darf('sperr') || (ich() && request.auth.uid == uid);
+      allow list: if darf('u') || darf('sperr');
+      allow delete: if darf('sperr');
+      allow create, update: if owner()
+        || (darf('sperr') && !geschuetzt(uid)
+          && (recht().maxb == 0
+            || request.resource.data.bis <= request.time.toMillis() + recht().maxb * 60000 + 60000));
     }
 
     // Jeder Fahrername gehört genau einem Konto
@@ -43,12 +74,12 @@ service cloud.firestore {
       allow create: if frei() && !schalter('zu')
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
-      allow delete: if admin() || (ich() && resource.data.uid == request.auth.uid);
+      allow delete: if (darf('rek') && (owner() || !geschuetzt(resource.data.uid))) || (ich() && resource.data.uid == request.auth.uid);
     }
 
     match /spieler/{uid} {
       allow get: if ich();
-      allow list: if admin();
+      allow list: if darf('u');
       allow create, update: if frei() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'k', 't', 'crew', 'stil'])
         && (!('stil' in request.resource.data)
@@ -60,12 +91,12 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/namen/$(request.resource.data.k)).data.uid == uid
         && (!('crew' in request.resource.data)
           || existsAfter(/databases/$(database)/documents/crews/$(request.resource.data.crew)/leute/$(uid)));
-      allow delete: if admin() || (ich() && request.auth.uid == uid);
+      allow delete: if (darf('rek') && (owner() || !geschuetzt(uid))) || (ich() && request.auth.uid == uid);
     }
 
     // Karriere-Stand: nur für den Besitzer
     match /karriere/{uid} {
-      allow get: if admin() || (ich() && request.auth.uid == uid);
+      allow get: if darf('u') || (ich() && request.auth.uid == uid);
       allow delete: if ich() && request.auth.uid == uid;
       allow create, update: if frei() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['json', 'zt', 't'])
@@ -75,18 +106,18 @@ service cloud.firestore {
 
     // Spielzeit und Kilometer je Spieler, für die Statistik
     match /akte/{uid} {
-      allow get: if admin() || (ich() && request.auth.uid == uid);
-      allow list: if admin();
+      allow get: if darf('u') || (ich() && request.auth.uid == uid);
+      allow list: if darf('u');
       allow create, update: if ich() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'k', 'seit', 'zul', 'sek', 'm', 'serie', 'tagn', 'geraet'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 16
         && request.resource.data.zul == request.time
         && request.resource.data.sek is int && request.resource.data.m is int
         && request.resource.data.geraet in ['touch', 'pc'];
-      allow delete: if admin() || (ich() && request.auth.uid == uid);
+      allow delete: if owner() || (ich() && request.auth.uid == uid);
     }
     match /tage/{n}/da/{uid} {
-      allow get, list: if admin();
+      allow get, list: if darf('u');
       allow create, update: if ich() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['sek', 'm', 't'])
         && request.resource.data.sek is int && request.resource.data.m is int
@@ -95,13 +126,21 @@ service cloud.firestore {
       allow delete: if ich() && request.auth.uid == uid;
     }
 
-    // Was der Admin getan hat
+    // Was die Admins getan haben. Ändern oder löschen kann das niemand
     match /log/{id} {
-      allow read, create: if admin();
+      allow read: if istAdmin();
+      allow create: if istAdmin() && request.resource.data.u == request.auth.uid
+        && request.resource.data.t == request.time;
     }
 
     match /listen/{liste}/werte/{uid} {
       function neu() { return request.resource.data; }
+      // Turnier: Zeiten zählen nur, solange es läuft
+      function turnier() {
+        let w = get(/databases/$(database)/documents/welt/turnier).data;
+        return liste == 'turnier-' + w.id && request.time.toMillis() >= w.ab && request.time.toMillis() < w.bis + 60000;
+      }
+      function aufZeit() { return liste.matches('^(tag|turnier)-.+'); }
       function tag() { return liste == 'tag-' + string(neu().n); }
       allow get: if ich();
       allow list: if ich() && request.query.limit <= 50;
@@ -114,7 +153,10 @@ service cloud.firestore {
         && heute(neu().n)
         && (
           (tag() && neu().w >= 45000 && neu().w <= 600000)
+          || (liste.matches('^turnier-.+') && neu().w >= 25000 && neu().w <= 1200000 && turnier())
           || (liste == 'sprung' && neu().w > 0 && neu().w <= 4000)
+          // Sprung des Tages: Weite plus Höhe
+          || (liste == 'sprung-' + string(neu().n) && neu().w > 0 && neu().w <= 5000)
           || (liste == 'flucht' && neu().w > 0 && neu().w <= 1000000)
           // Rangliste aller Fahrer: Start mit den gefahrenen Kilometern, danach höchstens 60 Punkte alle 4 Minuten
           || (liste == 'gesamt' && neu().w > 0
@@ -123,9 +165,9 @@ service cloud.firestore {
               : (neu().w <= resource.data.w + 60 && request.time > resource.data.t + duration.value(4, 'm'))))
         )
         && (resource == null
-          || (tag() && neu().w < resource.data.w)
-          || (!tag() && neu().w > resource.data.w));
-      allow delete: if admin() || (ich() && request.auth.uid == uid);
+          || (aufZeit() && neu().w < resource.data.w)
+          || (!aufZeit() && neu().w > resource.data.w));
+      allow delete: if darf('rek') || (ich() && request.auth.uid == uid);
     }
 
     match /listen/{liste}/geister/{uid} {
@@ -135,8 +177,9 @@ service cloud.firestore {
         && request.resource.data.g is string
         && request.resource.data.g.size() <= 12000
         && heute(request.resource.data.n)
-        && liste == 'tag-' + string(request.resource.data.n);
-      allow delete: if admin() || (ich() && request.auth.uid == uid);
+        && (liste == 'tag-' + string(request.resource.data.n)
+          || liste == 'turnier-' + get(/databases/$(database)/documents/welt/turnier).data.id);
+      allow delete: if darf('rek') || (ich() && request.auth.uid == uid);
     }
 
     // Strecken von Spielern. Ansehen und fahren geht auch ohne Konto
@@ -154,10 +197,28 @@ service cloud.firestore {
         && request.resource.data.n == 0
         && request.resource.data.t == request.time;
       // Nur der Zähler der Fahrten darf hoch, immer um eins
-      allow update: if frei()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
-        && request.resource.data.n == resource.data.n + 1;
-      allow delete: if admin() || (ich() && resource.data.u == request.auth.uid);
+      // Herzen: jeder Fahrer genau eins, der Zähler geht nur zusammen mit dem eigenen Herz hoch oder runter
+      allow update: if frei() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+          && request.resource.data.n == resource.data.n + 1)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['h'])
+          && ((request.resource.data.h == resource.data.get('h', 0) + 1
+              && !exists(meinHerz()) && existsAfter(meinHerz()))
+            || (request.resource.data.h == resource.data.get('h', 0) - 1
+              && exists(meinHerz()) && !existsAfter(meinHerz())))));
+      allow delete: if darf('inhalt') || (ich() && resource.data.u == request.auth.uid);
+
+      function meinHerz() { return /databases/$(database)/documents/strecken/$(code)/herz/$(request.auth.uid); }
+      match /herz/{uid} {
+        allow get: if ich();
+        allow create: if frei() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
+          && getAfter(/databases/$(database)/documents/strecken/$(code)).data.h
+            == get(/databases/$(database)/documents/strecken/$(code)).data.get('h', 0) + 1;
+        allow delete: if ich() && request.auth.uid == uid
+          && getAfter(/databases/$(database)/documents/strecken/$(code)).data.h
+            == get(/databases/$(database)/documents/strecken/$(code)).data.get('h', 0) - 1;
+      }
 
       function besitzer() {
         return ich() && get(/databases/$(database)/documents/strecken/$(code)).data.u == request.auth.uid;
@@ -172,7 +233,7 @@ service cloud.firestore {
           && request.resource.data.auto is string && request.resource.data.auto.size() <= 20
           && request.resource.data.t == request.time
           && (resource == null || request.resource.data.w < resource.data.w);
-        allow delete: if admin() || besitzer() || (ich() && request.auth.uid == uid);
+        allow delete: if darf('inhalt') || besitzer() || (ich() && request.auth.uid == uid);
       }
       match /geister/{uid} {
         allow read: if true;
@@ -180,7 +241,32 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['g'])
           && request.resource.data.g is string
           && request.resource.data.g.size() <= 12000;
-        allow delete: if admin() || besitzer() || (ich() && request.auth.uid == uid);
+        allow delete: if darf('inhalt') || besitzer() || (ich() && request.auth.uid == uid);
+      }
+    }
+
+    // Schlag meine Zeit: wer den Link hat, kann sie ansehen und fahren, auch ohne Konto
+    match /duelle/{c} {
+      allow get: if true;
+      allow create: if frei() && c.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['von', 'u', 'w', 'g', 'auto', 'tr', 't'])
+        && request.resource.data.u == request.auth.uid
+        && request.resource.data.von == get(/databases/$(database)/documents/spieler/$(request.auth.uid)).data.name
+        && request.resource.data.w is int && request.resource.data.w >= 15000 && request.resource.data.w <= 1200000
+        && request.resource.data.g is string && request.resource.data.g.size() <= 12000
+        && request.resource.data.auto is string && request.resource.data.auto.size() <= 20
+        && request.resource.data.tr is string && request.resource.data.tr.size() <= 1000
+        && request.resource.data.t == request.time;
+      allow delete: if darf('inhalt') || (ich() && resource.data.u == request.auth.uid);
+      match /zeiten/{uid} {
+        allow read: if true;
+        allow create, update: if frei() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'w', 't'])
+          && request.resource.data.name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
+          && request.resource.data.w is int && request.resource.data.w >= 15000 && request.resource.data.w <= 1200000
+          && request.resource.data.t == request.time
+          && (resource == null || request.resource.data.w < resource.data.w);
+        allow delete: if darf('inhalt') || (ich() && request.auth.uid == uid);
       }
     }
 
@@ -190,31 +276,43 @@ service cloud.firestore {
       function drin(uid) { return exists(/databases/$(database)/documents/crews/$(tag)/leute/$(uid)); }
       function dann(uid) { return existsAfter(/databases/$(database)/documents/crews/$(tag)/leute/$(uid)); }
       function chef() { return ich() && get(pfad()).data.chef == request.auth.uid; }
+      // Vertreter ernennt der Chef. Sie dürfen Mitglieder entfernen und immer einladen
+      function vize() { return ich() && request.auth.uid in get(pfad()).data.get('vize', []); }
       function aussehen(d) {
-        return d.farbe is int && d.farbe >= 0 && d.farbe <= 7
-          && d.logo is int && d.logo >= 0 && d.logo <= 7 && d.offen is bool;
+        return d.farbe is int && d.farbe >= 0 && d.farbe <= 15
+          && d.logo is int && d.logo >= 0 && d.logo <= 15 && d.offen is bool
+          && d.name is string && d.name.size() >= 3 && d.name.size() <= 20
+          && d.get('spruch', '') is string && d.get('spruch', '').size() <= 80
+          && d.get('ab', 1) is int && d.get('ab', 1) >= 1 && d.get('ab', 1) <= 50
+          && d.get('ziel', 0) is int && d.get('ziel', 0) >= 0 && d.get('ziel', 0) <= 100000
+          && d.get('einl', true) is bool
+          && d.get('vize', []) is list && d.get('vize', []).size() <= 3;
+      }
+      function stufeReicht(ab) {
+        return ab <= 1
+          || (exists(/databases/$(database)/documents/listen/gesamt/werte/$(request.auth.uid))
+            && get(/databases/$(database)/documents/listen/gesamt/werte/$(request.auth.uid)).data.w >= 10 * (ab - 1) * (ab - 1));
       }
       allow read: if true;
       allow create: if frei() && !schalter('zu')
         && tag.matches('^[A-Z0-9]{2,4}$')
-        && request.resource.data.keys().hasOnly(['name', 'farbe', 'logo', 'offen', 'chef', 'n', 't'])
+        && request.resource.data.keys().hasOnly(['name', 'farbe', 'logo', 'offen', 'chef', 'n', 't', 'spruch', 'ab', 'ziel', 'einl'])
         && request.resource.data.chef == request.auth.uid
         && request.resource.data.n == 1
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 20
         && aussehen(request.resource.data)
         && dann(request.auth.uid);
       allow update: if frei() && (
         (resource.data.chef == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['farbe', 'logo', 'offen'])
-          && aussehen(request.resource.data))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['farbe', 'logo', 'offen', 'name', 'spruch', 'ab', 'ziel', 'einl', 'vize', 'chef'])
+          && aussehen(request.resource.data)
+          && drin(request.resource.data.chef))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
           && ((request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 20
               && !drin(request.auth.uid) && dann(request.auth.uid))
             || (request.resource.data.n == resource.data.n - 1
-              && (resource.data.chef == request.auth.uid
+              && (resource.data.chef == request.auth.uid || vize()
                 || (drin(request.auth.uid) && !dann(request.auth.uid)))))));
-      allow delete: if admin() || (ich() && resource.data.chef == request.auth.uid);
+      allow delete: if darf('inhalt') || (ich() && resource.data.chef == request.auth.uid);
 
       match /leute/{uid} {
         allow read: if ich();
@@ -222,16 +320,17 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['name', 't', 'c'])
           && request.resource.data.name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
           && (getAfter(pfad()).data.chef == uid
-            || getAfter(pfad()).data.offen == true
+            || (getAfter(pfad()).data.offen == true && stufeReicht(getAfter(pfad()).data.get('ab', 1)))
             || request.resource.data.get('c', '') == get(/databases/$(database)/documents/crews/$(tag)/geheim/code).data.c);
-        allow delete: if admin() || chef() || (ich() && request.auth.uid == uid);
+        allow delete: if darf('inhalt') || chef() || (vize() && uid != get(pfad()).data.chef) || (ich() && request.auth.uid == uid);
       }
       match /geheim/code {
-        allow get: if ich() && drin(request.auth.uid);
-        allow create: if frei() && getAfter(pfad()).data.chef == request.auth.uid
+        allow get: if ich() && drin(request.auth.uid)
+          && (get(pfad()).data.get('einl', true) == true || chef() || vize());
+        allow create, update: if frei() && getAfter(pfad()).data.chef == request.auth.uid
           && request.resource.data.keys().hasOnly(['c'])
           && request.resource.data.c is string && request.resource.data.c.size() == 6;
-        allow delete: if admin() || chef();
+        allow delete: if darf('inhalt') || chef();
       }
     }
 
@@ -250,7 +349,7 @@ service cloud.firestore {
           && request.resource.data.t == request.time
           && (resource == null || request.time > resource.data.t + duration.value(4, 'm'))
           && exists(/databases/$(database)/documents/crews/$(request.resource.data.crew)/leute/$(uid));
-        allow delete: if admin();
+        allow delete: if owner();
       }
       match /crews/{tag} {
         allow read: if ich();
@@ -260,7 +359,7 @@ service cloud.firestore {
           && request.resource.data.name == get(/databases/$(database)/documents/crews/$(tag)).data.name
           && getAfter(/databases/$(database)/documents/wochen/$(w)/fahrer/$(request.auth.uid)).data.t == request.time
           && getAfter(/databases/$(database)/documents/wochen/$(w)/fahrer/$(request.auth.uid)).data.crew == tag;
-        allow delete: if admin() || (ich() && get(/databases/$(database)/documents/crews/$(tag)).data.chef == request.auth.uid);
+        allow delete: if darf('inhalt') || (ich() && get(/databases/$(database)/documents/crews/$(tag)).data.chef == request.auth.uid);
       }
     }
   }

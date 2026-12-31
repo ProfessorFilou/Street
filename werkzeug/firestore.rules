@@ -43,9 +43,9 @@ service cloud.firestore {
     match /welt/{d} {
       allow read: if true;
       allow write: if owner()
-        || (d == 'jetzt' && darf('ruf'))
-        || (d in ['spiel', 'tag', 'turnier'] && darf('spiel'))
-        || (d.matches('^brief_.+') && darf('gabe'));
+        || (d in ['jetzt', 'plan'] && darf('ruf'))
+        || (d in ['spiel', 'tag', 'turnier', 'aufgaben'] && darf('spiel'))
+        || (d.matches('^brief_.+') && (darf('gabe') || darf('sperr')));
       allow create, update: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe')
         && request.resource.data.geld <= recht().maxg;
       allow delete: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe');
@@ -55,6 +55,40 @@ service cloud.firestore {
     match /events/{id} {
       allow read: if true;
       allow write: if darf('spiel');
+    }
+
+    // Gutscheincodes: wer den Code kennt, löst ihn genau einmal ein. Der Zähler geht nur zusammen mit der eigenen Einlösung hoch
+    match /codes/{c} {
+      function code() { return /databases/$(database)/documents/codes/$(c); }
+      function mein() { return /databases/$(database)/documents/codes/$(c)/ein/$(request.auth.uid); }
+      allow get: if ich();
+      allow list, delete: if darf('gabe');
+      allow create: if darf('gabe') && c.matches('^[A-Z0-9]{4,16}$')
+        && request.resource.data.keys().hasOnly(['geld', 'auto', 'max', 'n', 'bis', 't'])
+        && request.resource.data.geld is int && request.resource.data.geld >= 0
+        && (owner() || request.resource.data.geld <= recht().maxg)
+        && request.resource.data.max is int && request.resource.data.n == 0
+        && request.resource.data.bis is int;
+      allow update: if frei()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1
+        && (resource.data.max == 0 || resource.data.n < resource.data.max)
+        && resource.data.bis > request.time.toMillis()
+        && !exists(mein()) && existsAfter(mein());
+      match /ein/{uid} {
+        allow get: if darf('gabe') || (ich() && request.auth.uid == uid);
+        allow list, delete: if darf('gabe');
+        allow create: if frei() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 't'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 16
+          && request.resource.data.t == request.time
+          && getAfter(code()).data.n == get(code()).data.n + 1;
+      }
+    }
+
+    // Verwarnungen und Notizen zu Spielern, nur für Admins
+    match /notizen/{uid} {
+      allow read, write: if darf('sperr');
     }
 
     // Wer Admin ist und was er darf. Vergeben kann das nur der Owner

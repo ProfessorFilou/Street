@@ -262,6 +262,69 @@
       ".read": "auth != null",
       ".write": "auth != null && ((auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('ruf').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now))) || (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('gabe').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now))) || (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('spiel').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now))) || (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('sperr').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now))))",
       ".validate": "newData.val() === now"
+    },
+    "regie": {
+      "alle": {
+        ".read": "auth != null",
+        ".write": "auth != null && (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('ruf').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now)))",
+        ".validate": "newData.hasChildren(['a', 't', 'n']) && newData.child('t').val() === now && (newData.child('a').val() !== 'geld' || auth.token.email === 'HIER-DEINE-ADMIN-MAIL')",
+        "a": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,8}$/)"
+        },
+        "w": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "x": {
+          ".validate": "newData.isString() && newData.val().length <= 140"
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{3,16}$/)"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "$x": {
+          ".validate": false
+        }
+      },
+      "an": {
+        "$u": {
+          ".read": "auth != null && auth.uid === $u",
+          ".write": "auth != null && ((auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('ruf').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now))) || (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('sperr').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now))) || (auth.uid === $u && !newData.exists()))",
+          ".validate": "newData.hasChildren(['a', 't', 'n']) && newData.child('t').val() === now && (newData.child('a').val() !== 'geld' || auth.token.email === 'HIER-DEINE-ADMIN-MAIL')",
+          "a": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,8}$/)"
+          },
+          "w": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "x": {
+            ".validate": "newData.isString() && newData.val().length <= 140"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{3,16}$/)"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "umfrage": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('ruf').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now)))",
+      ".validate": "newData.hasChildren(['id', 'f', 'a', 'bis']) && newData.child('f').isString() && newData.child('f').val().length <= 100 && newData.child('id').isString() && newData.child('bis').isNumber()"
+    },
+    "stimmen": {
+      ".read": "auth != null",
+      ".write": "auth != null && !newData.exists() && (auth.token.email === 'HIER-DEINE-ADMIN-MAIL' || (root.child('rechte').child(auth.uid).child('ruf').val() === true && (root.child('rechte').child(auth.uid).child('bis').val() === 0 || root.child('rechte').child(auth.uid).child('bis').val() > now)))",
+      "$u": {
+        ".write": "auth != null && auth.uid === $u && (!root.child('bann').child(auth.uid).exists() || root.child('bann').child(auth.uid).val() < now)",
+        ".validate": "newData.hasChildren(['i', 'w']) && newData.child('i').val() === root.child('umfrage/id').val() && root.child('umfrage/bis').val() > now && newData.child('w').isNumber() && root.child('umfrage/a').child('' + newData.child('w').val()).exists()"
+      }
     }
   }
 }

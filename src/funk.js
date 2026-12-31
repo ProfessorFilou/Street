@@ -13,8 +13,8 @@ export class Funk{
    onValue(query(this.r('ticker'),orderByChild('t'),limitToLast(16)),s=>{const A=[];s.forEach(q=>{const v=q.val();if(v&&NAME.test(v.n)&&v.t>O.live.jetzt()-864e5)A.push({u:q.key,...v})});A.sort((a,b)=>b.t-a.t);const alt=this.K[0]?.t||0;this.K=A;if(!e1)for(const q of A.filter(q=>q.t>alt).reverse())this.ruf(q);e1=0;this.neu()},f('ticker')),
    onValue(this.r('signal'),()=>{if(!e2)setTimeout(()=>{O.rang().catch(()=>{});O.tagLaden();O.weltLaden()},300+Math.random()*1500);e2=0},f('signal')),
    onValue(this.r('.info/connected'),s=>{if(!s.val())return;onDisconnect(this.r('hier/'+u)).remove().catch(()=>{});this.key='';this.melde()}));
-  this.iv=setInterval(()=>this.melde(),4000);this.iz=setInterval(()=>this.neu(),3e4)}
- stop(){if(!this.an)return;this.an=false;clearInterval(this.iv);clearInterval(this.iz);for(const f of this.off)f();this.off=[];if(this.ich)remove(this.r('hier/'+this.ich)).catch(()=>{});this.H={};this.K=[];this.da_=0;this.key='';this.neu()}
+  this.off.push(...O.reg.hoer(u));this.iv=setInterval(()=>this.melde(),4000);this.iz=setInterval(()=>this.neu(),3e4)}
+ stop(){if(!this.an)return;this.an=false;clearInterval(this.iv);clearInterval(this.iz);for(const f of this.off)f();this.off=[];if(this.ich)remove(this.r('hier/'+this.ich)).catch(()=>{});this.H={};this.K=[];this.da_=0;this.key='';this.O.reg.aus();this.neu()}
  // Eigener Stand: nur bei Änderung und einmal pro Minute
  melde(){const X=this.X,O=this.O,lv=O.live;if(!this.an||!this.ich||!O.p)return;if(this.weg){if(this.key!='weg'){this.key='weg';remove(this.r('hier/'+this.ich)).catch(()=>{})}return}const m=lv.an?'l':X.K?.on?'k':X.state!='drive'?'m':O.leih?'t':X.jagd?'j':X.race_?'r':X.set.mod=='park'?'p':'f',c=lv.an&&lv.info?.offen&&lv.R.size<5?lv.code:'',s=O.dk.stil?stilCode(O.dk.stil):'',k=[m,c,s,O.p.name].join(),n=Date.now();if(k==this.key&&n-this.lt<6e4)return;this.key=k;this.lt=n;set(this.r('hier/'+this.ich),{n:O.p.name,m,...(c?{c}:{}),...(s?{s}:{}),t:serverTimestamp()}).catch(()=>{this.key=''})}
  // Etwas Besonderes für alle: Bestzeit, Sprung, Flucht, offener Raum, Sieg

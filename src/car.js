@@ -126,7 +126,7 @@ export class Player{
    // Der Lenkeinschlag bestellt eine Kurve: x = Anteil des verfügbaren Grips. Loslassen heißt geradeaus, die Drehung wird aktiv beendet
    const x0=clamp(inp.steer||0,-1,1),x=Math.sign(x0)*Math.abs(x0)**.82,mu0=this.muA||C.mu*this.mu,A=mu0*G0+.42*C.cl*sp*sp/this.m,kg=.235,kv=A*M.lat*(1-.16*clamp((sp-28)/45,0,1))/Math.max(sp*sp,1),km=(kg**-3+kv**-3)**(-1/3),ayw=fly?0:clamp(x*km*sp*sp+(inp.kr||0)*sp*sp,-A*M.lat,A*M.lat),ay0=this.ayf=(this.ayf||0)+(ayw-(this.ayf||0))*Math.min(1,dt/(.030+.0016*Math.min(sp,60)*(Math.abs(ayw)<Math.abs(this.ayf||0)?.8:1))),q=clamp(Math.abs(ay0)/A,0,.985),al=Math.sign(ay0)*.142/2.26*Math.tan(Math.asin(q)/1.36)*(1+.30*Math.max(0,M.lat-1)*Math.abs(x)),K=clamp((sp-3)/6,0,1),dri=clamp((Math.abs(be)-.10)/.12,0,1)*clamp(this.dr*2+(this.mode=='drift'?1:.35),0,1);
    const rc=sp>1?ay0/Math.max(sp,3):0,fb=(rc-this.r)*(.135+.0022*Math.min(sp,60))*(1-.85*dri)*(1-Math.min(1,this.dr*1.2)),old=x*.165*M.steer*dri;
-   tg=Math.atan(this.wb*(x*km+(inp.kr||0)))*(1-K)*(u<0?1:1)+K*(fa*(this.assist?1:.92)+al*(1-dri)+old+fb)+(inp.help||0);rate=inp.analog?9:7}tg+=this.dm.st*clamp(sp/8,0,1);this.st+=clamp(clamp(tg,-.72,.72)-this.st,-rate*dt,rate*dt);
+   tg=Math.atan(this.wb*(x*km+(inp.kr||0)))*(1-K)*(u<0?1:1)+K*(fa*(this.assist?1:.92)+al*(1-dri)+old+fb)+(inp.help||0);rate=inp.analog?9:7}this.dm.st*=Math.exp(-dt*.45);if(inp.delta==null)tg+=this.dm.st*clamp(sp/8,0,1);this.st+=clamp(clamp(tg,-.72,.72)-this.st,-rate*dt,rate*dt);
   // Antrieb
   this.shiftT=Math.max(0,this.shiftT-dt);const gr=rev?-5.2*this.fd:RATIO[this.gear-1]*this.fd,dv=C.split>.01?(this.w[0]+this.w[1])*C.split/2+(this.w[2]+this.w[3])*(1-C.split)/2:(this.w[2]+this.w[3])/2,dr=Math.abs(dv*gr)*9.549;
   this.tl+=(T-this.tl)*Math.min(1,dt*(T>this.tl?6:1.1));

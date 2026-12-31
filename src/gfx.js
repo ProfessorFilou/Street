@@ -95,11 +95,13 @@ void main(){vec4 c0=texture2D(tC,vUv);vec3 P=vp(vUv);vec3 W=(uVI*vec4(P,1.)).xyz
  gl_FragColor=vec4(max(col,0.),1.);}`;
 const DN=`varying vec2 vUv;uniform sampler2D tC;uniform vec2 uE;uniform float uT;vec3 ok(vec3 c){return any(isnan(c))||any(isinf(c))?vec3(0.):clamp(c,0.,6e4);}void main(){vec3 s=ok(texture2D(tC,vUv).rgb)*4.;s+=ok(texture2D(tC,vUv+uE).rgb)+ok(texture2D(tC,vUv-uE).rgb)+ok(texture2D(tC,vUv+vec2(uE.x,-uE.y)).rgb)+ok(texture2D(tC,vUv+vec2(-uE.x,uE.y)).rgb);s/=8.;if(uT>0.){s=min(s,vec3(40.));float l=max(s.r,max(s.g,s.b));s*=max(l-uT,0.)/max(l,1e-4);s/=1.+max(l,0.)*.04;}gl_FragColor=vec4(s,1.);}`;
 const UP=`varying vec2 vUv;uniform sampler2D tC;uniform vec2 uE;void main(){vec3 s=(texture2D(tC,vUv+vec2(uE.x,0)*2.).rgb+texture2D(tC,vUv-vec2(uE.x,0)*2.).rgb+texture2D(tC,vUv+vec2(0,uE.y)*2.).rgb+texture2D(tC,vUv-vec2(0,uE.y)*2.).rgb)+2.*(texture2D(tC,vUv+uE).rgb+texture2D(tC,vUv-uE).rgb+texture2D(tC,vUv+vec2(uE.x,-uE.y)).rgb+texture2D(tC,vUv+vec2(-uE.x,uE.y)).rgb);gl_FragColor=vec4(s/12.,1.);}`;
-const FIN=`varying vec2 vUv;uniform sampler2D tC,tB;uniform float uEx,uBl,gT,uRain,uFade;uniform vec2 uR;${NOISE}
+const FIN=`varying vec2 vUv;uniform sampler2D tC,tB;uniform float uEx,uBl,gT,uRain,uFade,uSp;uniform vec2 uR;${NOISE}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 void main(){vec2 u=vUv,c=u-.5;vec2 of=vec2(0);
  if(uRain>0.){for(int k=0;k<2;k++){float sc=k==0?9.:17.;vec2 g=vec2(u.x*uR.x/uR.y,u.y)*sc;vec2 id=floor(g);float r=h21(id+float(k)*51.);if(r>.72){float ph=fract(gT*(.12+.2*r)+r*17.);vec2 o=vec2(h21(id+3.),h21(id+9.))*.5+.25;vec2 q=fract(g)-o;float s=(.10+.10*r)*(1.-ph*.6);float m=smoothstep(s,s*.35,length(q*vec2(1.,.8)));of+=-q*m*.045*uRain*(1.-ph)*smoothstep(.12,.45,length(c));}}}
  u+=of;float ca=dot(c,c)*.0022;vec3 x=vec3(texture2D(tC,u+c*ca).r,texture2D(tC,u).g,texture2D(tC,u-c*ca).b);
+ // Tempogefühl: zum Rand hin nach außen gezogen und leicht aufgefächert
+ if(uSp>.01){float rr=smoothstep(.10,.62,length(c*vec2(1.,.8))),am=rr*rr*uSp*.075;if(am>.0006){vec3 y=x;for(int i=1;i<6;i++){float f=float(i)/5.*am;y+=vec3(texture2D(tC,u-c*f*1.12).r,texture2D(tC,u-c*f).g,texture2D(tC,u-c*f*.88).b);}x=y/6.;}}
  if(any(isnan(x))||any(isinf(x)))x=vec3(0.);{vec3 bb=texture2D(tB,u).rgb;if(!(any(isnan(bb))||any(isinf(bb))))x+=bb*uBl;}x*=uEx;x*=mix(1.,.70,smoothstep(.18,.62,dot(c,c)*1.35));x=aces(x*1.0);
  x=mix(12.92*x,1.055*pow(max(x,1e-5),vec3(1./2.4))-.055,step(.0031308,x));
  x+=(h21(gl_FragCoord.xy+fract(gT)*91.)-.5)*.018;gl_FragColor=vec4(x*uFade,1.);}`;
@@ -108,7 +110,7 @@ export class Post{
   const M=(f,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});const v=x=>({value:x});
   this.u={tC:v(null),tD:v(null),uPI:v(new THREE.Matrix4()),uVI:v(new THREE.Matrix4()),uP:v(new THREE.Matrix4()),uV:v(new THREE.Matrix4()),uPrev:v(new THREE.Matrix4()),uR:v(new THREE.Vector2()),tAO:v(null),uAO:v(.85),uMB:v(.5),uSSR:v(0),uCarI:v(new THREE.Matrix4()),uCar:v(new THREE.Vector3(1.35,1.1,2.65)),uN:v(10),gT:G.gT};
   this.ao=M(AOF,this.u);this.mb=M(MBF,this.u);this.dn=M(DN,{tC:v(null),uE:v(new THREE.Vector2()),uT:v(0)});this.up=M(UP,{tC:v(null),uE:v(new THREE.Vector2())});this.up.blending=THREE.AdditiveBlending;this.up.transparent=true;
-  this.fin=M(FIN,{tC:v(null),tB:v(null),uEx:v(1),uBl:v(.06),gT:G.gT,uRain:v(0),uFade:v(1),uR:this.u.uR});this.opt={ao:true,mb:true,ssr:true,samples:4,n:10};this.pvp=new THREE.Matrix4()}
+  this.fin=M(FIN,{tC:v(null),tB:v(null),uEx:v(1),uBl:v(.06),gT:G.gT,uRain:v(0),uFade:v(1),uSp:v(0),uR:this.u.uR});this.opt={ao:true,mb:true,ssr:true,samples:4,n:10};this.pvp=new THREE.Matrix4()}
  size(w,h){for(const k of['A','AO','B'])this[k]?.dispose();this.bl?.forEach(t=>t.dispose());const H=THREE.HalfFloatType,o={type:H,depthBuffer:false};
   this.A=new THREE.WebGLRenderTarget(w,h,{type:H,samples:this.opt.samples});this.A.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);
   this.AO=new THREE.WebGLRenderTarget(w>>1,h>>1,{depthBuffer:false});this.B=new THREE.WebGLRenderTarget(w,h,o);this.bl=[];for(let i=1;i<=6;i++)this.bl.push(new THREE.WebGLRenderTarget(Math.max(2,w>>i),Math.max(2,h>>i),o));this.w=w;this.h=h;this.u.uR.value.set(w,h)}

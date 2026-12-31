@@ -51,6 +51,12 @@ service cloud.firestore {
       allow delete: if (d == 'geschenk' || d.matches('^post_.+')) && darf('gabe');
     }
 
+    // Events, die ein Admin startet
+    match /events/{id} {
+      allow read: if true;
+      allow write: if darf('spiel');
+    }
+
     // Wer Admin ist und was er darf. Vergeben kann das nur der Owner
     match /rechte/{uid} {
       allow get: if owner() || (ich() && request.auth.uid == uid);
@@ -140,10 +146,20 @@ service cloud.firestore {
         let w = get(/databases/$(database)/documents/welt/turnier).data;
         return liste == 'turnier-' + w.id && request.time.toMillis() >= w.ab && request.time.toMillis() < w.bis + 60000;
       }
+      // Events: gezählt wird nur, solange sie laufen. Kilometer wachsen höchstens so schnell, wie ein Auto fahren kann
+      function event() {
+        let e = get(/databases/$(database)/documents/events/$(liste.split('-')[1])).data;
+        return request.time.toMillis() >= e.ab && request.time.toMillis() < e.bis + 60000
+          && ((e.art == 'sprung' && neu().w <= 5000)
+            || (e.art == 'flucht' && neu().w <= 1000000)
+            || (e.art in ['km', 'ziel']
+              && (resource == null ? neu().w <= 500
+                : neu().w <= resource.data.w + 20 + (request.time.toMillis() - resource.data.t.toMillis()) * 15 / 10000)));
+      }
       function aufZeit() { return liste.matches('^(tag|turnier)-.+'); }
       function tag() { return liste == 'tag-' + string(neu().n); }
       allow get: if ich();
-      allow list: if ich() && request.query.limit <= 50;
+      allow list: if ich() && (request.query.limit <= 50 || liste.matches('^event-.+'));
       allow create, update: if frei() && !schalter('eis') && request.auth.uid == uid
         && neu().keys().hasOnly(['name', 'w', 'auto', 'n', 't'])
         && neu().name == get(/databases/$(database)/documents/spieler/$(uid)).data.name
@@ -154,6 +170,7 @@ service cloud.firestore {
         && (
           (tag() && neu().w >= 45000 && neu().w <= 600000)
           || (liste.matches('^turnier-.+') && neu().w >= 25000 && neu().w <= 1200000 && turnier())
+          || (liste.matches('^event-[a-z0-9]+$') && neu().w > 0 && event())
           || (liste == 'sprung' && neu().w > 0 && neu().w <= 4000)
           // Sprung des Tages: Weite plus Höhe
           || (liste == 'sprung-' + string(neu().n) && neu().w > 0 && neu().w <= 5000)

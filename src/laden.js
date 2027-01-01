@@ -47,7 +47,7 @@ export class Laden{
  // Geschenke vom Admin liegen beim Geschenk selbst, hier wird nur gebucht
  async post(){const O=this.O;if(this.pz||!this.k)return;this.pz=1;for(const[f,n]of[['g','geschenk'],['p','post_'+O.u.uid]])try{const s=await getDoc(doc(O.db,'welt',n));if(!s.exists())continue;const g=s.data();if(!(g.rc>0)||g.bis<Date.now()||this.k[f]==g.id)continue;if(await this.schreib(k=>k[f]==g.id?null:{rc:k.rc+g.rc,ges:k.ges+g.rc,[f]:g.id})){this.X.msg(T('Geschenk vom Admin: ','Gift from the admin: ')+nf(g.rc)+' RaceCoins',6);this.plus(g.rc)}}catch(e){console.warn('RC Post',e?.code)}this.pz=0}
  // ---------- Waren ----------
- name(w){return T(w.d,w.e)}
+ name(w){const n=T(w.d,w.e);if(!['spur','rad','rauch','nitro'].includes(w.g)||this.an&&this.gr==w.g)return n;const g=GRUPPEN.find(q=>q[0]==w.g);return T(g[1],g[2])+' '+n}
  hat(id){return !!this.k?.k[id]}
  get tipps(){const n=tagNr();if(this.tn==n)return this.tl;const A=[...WARE.values()].filter(w=>!w.z&&w.p>=150);let h=(n*2654435761)>>>0;const z=m=>{h=Math.imul(h^h>>>15,2246822507)>>>0;h=(h^h>>>13)>>>0;return h%m},R=[],G=new Set();while(R.length<4){const w=A[z(A.length)];if(G.has(w.g))continue;G.add(w.g);R.push(w.id)}this.tn=n;return this.tl=R}
  zeit(w){if(!w.z)return true;const d=new Date(),m=d.getMonth(),t=d.getDate(),E=(this.O.ev||'').split(',');return w.z=='weih'?m==11&&t<=27||E.includes('weih'):m==11&&t>=27||m==0&&t<=6||E.includes('silv')}
